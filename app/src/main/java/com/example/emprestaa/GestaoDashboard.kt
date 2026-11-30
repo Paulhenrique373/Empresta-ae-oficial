@@ -1,10 +1,17 @@
 package com.example.emprestaa
 
-import com.example.emprestaa.ui.theme.emprestaTopBarColors
-import com.example.emprestaa.ui.theme.emprestaNavItemColors
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,25 +25,40 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Inbox
+import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.Laptop
 import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.ReportProblem
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.TabletAndroid
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -47,13 +69,11 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -64,13 +84,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -90,10 +114,17 @@ import com.example.emprestaa.data.GestaoUiState
 import com.example.emprestaa.data.GestaoViewModel
 import com.example.emprestaa.data.ResumoGestao
 import com.example.emprestaa.ui.theme.EmprestaCard
+import com.example.emprestaa.ui.theme.emprestaNavItemColors
+import com.example.emprestaa.ui.theme.emprestaTopBarColors
 import kotlinx.coroutines.delay
 
 /** Atualização automática enquanto o painel está aberto (decisão aprovada: 30 segundos). */
 private const val INTERVALO_AUTOMATICO_MS = 30_000L
+
+// Cores fixas do cartão de destaque (sempre azul institucional, nos temas claro e escuro).
+private val HeroAzulEscuro = Color(0xFF0B2D5B)
+private val HeroAzulClaro = Color(0xFF1F5AA6)
+private val HeroAmarelo = Color(0xFFF4B400)
 
 /**
  * Painel principal da Gestão Escolar. O acesso é validado no servidor (função usuario_e_gestao) antes de
@@ -139,7 +170,12 @@ fun GestaoDashboard(
                     Text("Sair", color = MaterialTheme.colorScheme.error)
                 }
             },
-            dismissButton = { TextButton(onClick = { confirmarSaida = false }, colors = ButtonDefaults.textButtonColors(contentColor = corBotaoTexto())) { Text("Cancelar") } }
+            dismissButton = {
+                TextButton(
+                    onClick = { confirmarSaida = false },
+                    colors = ButtonDefaults.textButtonColors(contentColor = corBotaoTexto())
+                ) { Text("Cancelar") }
+            }
         )
     }
 
@@ -160,6 +196,7 @@ fun GestaoDashboard(
                         Text(
                             if (nome.isBlank()) "Olá!" else "Olá, ${nome.substringBefore(' ')}!",
                             style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -221,7 +258,8 @@ fun GestaoDashboard(
                 ConteudoGestao(
                     estado = estado,
                     onTentarNovamente = { viewModel.carregar() },
-                    onSair = { confirmarSaida = true }
+                    onSair = { confirmarSaida = true },
+                    onIr = onIr
                 )
             }
         }
@@ -229,45 +267,84 @@ fun GestaoDashboard(
 }
 
 @Composable
-private fun ConteudoGestao(estado: GestaoUiState, onTentarNovamente: () -> Unit, onSair: () -> Unit) {
+private fun ConteudoGestao(
+    estado: GestaoUiState,
+    onTentarNovamente: () -> Unit,
+    onSair: () -> Unit,
+    onIr: (String) -> Unit
+) {
     val resumo = estado.resumo
     when {
         estado.acessoNegado -> MensagemCentral(
+            icone = Icons.Default.Lock,
             titulo = "Acesso restrito",
             texto = "Esta conta não tem permissão de Gestão. Entre com uma conta da Gestão escolar.",
             botao = "Sair da conta",
             onClick = onSair
         )
-        resumo == null && estado.erro == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                CircularProgressIndicator()
-                Text(
-                    "Carregando o painel…",
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                )
-            }
-        }
+        resumo == null && estado.erro == null -> EsqueletoCarregando()
         resumo == null -> MensagemCentral(
+            icone = Icons.Default.CloudOff,
             titulo = "Não foi possível carregar o painel",
             texto = estado.erro ?: "Tente novamente.",
             botao = "Tentar novamente",
             onClick = onTentarNovamente
         )
         resumo.vazio -> MensagemCentral(
+            icone = Icons.Default.Inbox,
             titulo = "Nenhum dado ainda",
             texto = "Ainda não há equipamentos, empréstimos ou defeitos cadastrados.",
             botao = "Atualizar",
             onClick = onTentarNovamente
         )
-        else -> Painel(resumo, estado.atualizadoEm, estado.erro, onTentarNovamente)
+        else -> Painel(resumo, estado.atualizadoEm, estado.erro, onTentarNovamente, onIr)
+    }
+}
+
+/** Tela de carregamento com blocos que "respiram" no lugar do painel (mais agradável que só um círculo). */
+@Composable
+private fun EsqueletoCarregando() {
+    val transicao = rememberInfiniteTransition(label = "esqueleto")
+    val alfa by transicao.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 0.85f,
+        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+        label = "alfa"
+    )
+    val cor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = alfa)
+    Column(
+        Modifier.fillMaxSize().padding(16.dp).semantics {
+            contentDescription = "Carregando o painel"
+            liveRegion = LiveRegionMode.Polite
+        },
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Box(Modifier.fillMaxWidth().height(170.dp).background(cor, RoundedCornerShape(24.dp)))
+        repeat(3) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.weight(1f).height(76.dp).background(cor, RoundedCornerShape(18.dp)))
+                Box(Modifier.weight(1f).height(76.dp).background(cor, RoundedCornerShape(18.dp)))
+            }
+        }
+        Text(
+            "Carregando o painel…",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+        )
     }
 }
 
 @Composable
-private fun MensagemCentral(titulo: String, texto: String, botao: String, onClick: () -> Unit) {
+private fun MensagemCentral(icone: ImageVector, titulo: String, texto: String, botao: String, onClick: () -> Unit) {
     Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(
+                Modifier.size(72.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icone, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(34.dp))
+            }
             Text(
                 titulo,
                 style = MaterialTheme.typography.titleLarge,
@@ -282,35 +359,76 @@ private fun MensagemCentral(titulo: String, texto: String, botao: String, onClic
                 textAlign = TextAlign.Center,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             )
-            Button(onClick = onClick, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(botao) }
+            Button(
+                onClick = onClick,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth().height(52.dp)
+            ) { Text(botao, fontWeight = FontWeight.SemiBold) }
         }
     }
 }
 
-private data class Indicador(val rotulo: String, val valor: String, val destaque: Color? = null)
+private data class Indicador(val rotulo: String, val valor: String, val icone: ImageVector, val cor: Color)
 
 @Composable
-private fun Painel(resumo: ResumoGestao, atualizadoEm: String?, erro: String?, onAtualizar: () -> Unit) {
+private fun Painel(resumo: ResumoGestao, atualizadoEm: String?, erro: String?, onAtualizar: () -> Unit, onIr: (String) -> Unit) {
     val paleta = rememberPaleta()
+    val roxo = paleta.serie[3]
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        item { StatusAtualizacao(atualizadoEm, erro, onAtualizar) }
+        item { CartaoDestaque(resumo, atualizadoEm) }
 
-        item { TituloSecao("Equipamentos") }
-        item { LinhaIndicadores(Indicador("Total de equipamentos", resumo.totalEquipamentos.toString()), Indicador("Notebooks", resumo.notebooks.toString())) }
-        item { LinhaIndicadores(Indicador("Tablets", resumo.tablets.toString()), Indicador("Disponíveis", resumo.disponiveis.toString(), paleta.verde)) }
-        item { LinhaIndicadores(Indicador("Emprestados", resumo.emprestados.toString(), paleta.azul), Indicador("Em manutenção", resumo.manutencao.toString(), paleta.laranja)) }
+        if (erro != null) item { AvisoErro(erro, onAtualizar) }
 
-        item { TituloSecao("Pessoas e empréstimos") }
-        item { LinhaIndicadores(Indicador("Empréstimos ativos", resumo.emprestimosAtivos.toString()), Indicador("Professores cadastrados", resumo.professores?.toString() ?: "–")) }
+        if (resumo.defeitosEmAberto > 0) {
+            item { AlertaDefeitos(resumo.defeitosEmAberto, paleta.laranja) { onIr("ocorrencias") } }
+        }
 
-        item { TituloSecao("Defeitos") }
-        item { LinhaIndicadores(Indicador("Defeitos registrados", resumo.defeitosRegistrados.toString()), Indicador("Defeitos em aberto", resumo.defeitosEmAberto.toString(), if (resumo.defeitosEmAberto > 0) paleta.laranja else null)) }
+        item { TituloSecao("Equipamentos", "Situação atual do inventário") }
+        item {
+            LinhaIndicadores(
+                Indicador("Total de equipamentos", resumo.totalEquipamentos.toString(), Icons.Default.Inventory2, paleta.azul),
+                Indicador("Notebooks", resumo.notebooks.toString(), Icons.Default.Laptop, paleta.azul)
+            )
+        }
+        item {
+            LinhaIndicadores(
+                Indicador("Tablets", resumo.tablets.toString(), Icons.Default.TabletAndroid, roxo),
+                Indicador("Disponíveis", resumo.disponiveis.toString(), Icons.Default.CheckCircle, paleta.verde)
+            )
+        }
+        item {
+            LinhaIndicadores(
+                Indicador("Emprestados", resumo.emprestados.toString(), Icons.Default.SwapHoriz, paleta.azul),
+                Indicador("Em manutenção", resumo.manutencao.toString(), Icons.Default.Build, paleta.laranja)
+            )
+        }
 
-        item { TituloSecao("Gráficos") }
+        item { TituloSecao("Pessoas e empréstimos", "Quem está usando os equipamentos") }
+        item {
+            LinhaIndicadores(
+                Indicador("Empréstimos ativos", resumo.emprestimosAtivos.toString(), Icons.Default.Schedule, paleta.azul),
+                Indicador("Professores cadastrados", resumo.professores?.toString() ?: "–", Icons.Default.Group, roxo)
+            )
+        }
+
+        item { TituloSecao("Defeitos", "Problemas informados pelos professores") }
+        item {
+            LinhaIndicadores(
+                Indicador("Defeitos registrados", resumo.defeitosRegistrados.toString(), Icons.Default.BugReport, paleta.cinza),
+                Indicador(
+                    "Defeitos em aberto",
+                    resumo.defeitosEmAberto.toString(),
+                    Icons.Default.ReportProblem,
+                    if (resumo.defeitosEmAberto > 0) paleta.laranja else paleta.verde
+                )
+            )
+        }
+
+        item { TituloSecao("Gráficos", "Visão geral em imagens") }
         item {
             CartaoGrafico("Situação dos equipamentos") {
                 GraficoRosca(resumo.situacaoEquipamentos, { corSituacao(it, paleta) }, resumo.totalEquipamentos)
@@ -326,47 +444,205 @@ private fun Painel(resumo: ResumoGestao, atualizadoEm: String?, erro: String?, o
                 GraficoBarras(resumo.defeitosPorSituacao, paleta, "Nenhum defeito registrado.")
             }
         }
+
+        item { TituloSecao("Atalhos", "Outras áreas da Gestão") }
+        item {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Atalho("Professores e usuários", Icons.Default.Group, Modifier.weight(1f).fillMaxHeight()) { onIr("professores") }
+                Atalho("Histórico e auditoria", Icons.Default.History, Modifier.weight(1f).fillMaxHeight()) { onIr("auditoria") }
+            }
+        }
+
+        item {
+            Text(
+                "Atualiza sozinho a cada 30 segundos enquanto este painel está aberto.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp)
+            )
+        }
     }
 }
 
+/** Valor que vai de 0 a 1 quando o item aparece pela primeira vez (usado nas animações dos gráficos). */
 @Composable
-private fun StatusAtualizacao(atualizadoEm: String?, erro: String?, onAtualizar: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            buildString {
-                append(if (atualizadoEm != null) "Atualizado às $atualizadoEm. " else "")
-                append("Atualiza sozinho a cada 30 segundos enquanto este painel está aberto.")
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        if (erro != null) {
-            Row(
-                Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+private fun rememberEntrada(): Float {
+    var iniciar by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { iniciar = true }
+    val valor by animateFloatAsState(if (iniciar) 1f else 0f, tween(800), label = "entrada")
+    return valor
+}
+
+/** Cartão azul de destaque no topo: quanto do parque de equipamentos está livre agora. */
+@Composable
+private fun CartaoDestaque(resumo: ResumoGestao, atualizadoEm: String?) {
+    val total = resumo.totalEquipamentos
+    val fracao = if (total > 0) resumo.disponiveis.toFloat() / total else 0f
+    val porcentagem = Math.round(fracao * 100)
+    var iniciar by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { iniciar = true }
+    val animada by animateFloatAsState(if (iniciar) fracao else 0f, tween(900), label = "disponiveis")
+    val forma = RoundedCornerShape(24.dp)
+
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .clip(forma)
+            .background(Brush.linearGradient(listOf(HeroAzulEscuro, HeroAzulClaro)))
+            .semantics(mergeDescendants = true) {}
+    ) {
+        Canvas(Modifier.matchParentSize()) {
+            drawCircle(Color.White.copy(alpha = 0.07f), radius = size.minDimension * 0.6f, center = Offset(size.width * 0.96f, size.height * 0.04f))
+            drawCircle(Color.White.copy(alpha = 0.05f), radius = size.minDimension * 0.4f, center = Offset(size.width * 0.05f, size.height * 1.02f))
+        }
+        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "Não foi possível atualizar. $erro",
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium,
+                    "Visão geral",
+                    style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.error
+                    color = Color.White.copy(alpha = 0.85f),
+                    modifier = Modifier.weight(1f)
                 )
-                TextButton(onClick = onAtualizar, colors = ButtonDefaults.textButtonColors(contentColor = corBotaoTexto())) { Text("Tentar novamente") }
+                if (atualizadoEm != null) {
+                    Surface(shape = RoundedCornerShape(50), color = Color.White.copy(alpha = 0.16f)) {
+                        Text(
+                            "Atualizado às $atualizadoEm",
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White
+                        )
+                    }
+                }
+            }
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    "$porcentagem%",
+                    style = MaterialTheme.typography.displaySmall,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    "livres agora",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = Color.White.copy(alpha = 0.85f),
+                    modifier = Modifier.padding(bottom = 6.dp)
+                )
+            }
+            Text(
+                "${resumo.disponiveis} de $total equipamentos disponíveis para empréstimo",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.9f)
+            )
+            Canvas(Modifier.fillMaxWidth().height(10.dp)) {
+                val raio = CornerRadius(5.dp.toPx())
+                drawRoundRect(Color.White.copy(alpha = 0.22f), size = size, cornerRadius = raio)
+                if (animada > 0f) {
+                    drawRoundRect(
+                        HeroAmarelo,
+                        size = Size((size.width * animada).coerceAtLeast(10.dp.toPx()), size.height),
+                        cornerRadius = raio
+                    )
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MiniNumero("Emprestados", resumo.emprestados.toString(), Modifier.weight(1f))
+                MiniNumero("Em manutenção", resumo.manutencao.toString(), Modifier.weight(1f))
+                MiniNumero("Empréstimos ativos", resumo.emprestimosAtivos.toString(), Modifier.weight(1f))
             }
         }
     }
 }
 
 @Composable
-private fun TituloSecao(texto: String) {
-    Text(
-        texto,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(top = 6.dp).semantics { heading() }
-    )
+private fun MiniNumero(rotulo: String, valor: String, modifier: Modifier) {
+    Column(
+        modifier
+            .background(Color.White.copy(alpha = 0.12f), RoundedCornerShape(14.dp))
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+    ) {
+        Text(valor, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
+        Text(rotulo, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.85f), maxLines = 2)
+    }
+}
+
+@Composable
+private fun AvisoErro(erro: String, onAtualizar: () -> Unit) {
+    val forma = RoundedCornerShape(16.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.error.copy(alpha = 0.12f), forma)
+            .border(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f), forma)
+            .padding(start = 14.dp, top = 6.dp, bottom = 6.dp, end = 6.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            "Não foi possível atualizar. $erro",
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.error
+        )
+        TextButton(onClick = onAtualizar, colors = ButtonDefaults.textButtonColors(contentColor = corBotaoTexto())) {
+            Text("Tentar novamente")
+        }
+    }
+}
+
+/** Faixa de alerta que aparece só quando existem defeitos em aberto e leva direto às Ocorrências. */
+@Composable
+private fun AlertaDefeitos(quantidade: Int, cor: Color, onClick: () -> Unit) {
+    val forma = RoundedCornerShape(18.dp)
+    val texto = if (quantidade == 1) "1 defeito em aberto" else "$quantidade defeitos em aberto"
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(forma)
+            .background(cor.copy(alpha = 0.14f))
+            .border(1.dp, cor.copy(alpha = 0.55f), forma)
+            .clickable(onClickLabel = "Abrir ocorrências", role = Role.Button, onClick = onClick)
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            Modifier.size(42.dp).background(cor.copy(alpha = 0.2f), RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Default.Warning, contentDescription = null, tint = cor, modifier = Modifier.size(22.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(texto, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(
+                "Toque para ver as ocorrências",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun TituloSecao(texto: String, apoio: String? = null) {
+    Row(
+        Modifier.padding(top = 8.dp).semantics(mergeDescendants = true) { heading() },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Box(Modifier.width(5.dp).height(34.dp).background(MaterialTheme.colorScheme.secondary, RoundedCornerShape(3.dp)))
+        Column {
+            Text(texto, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (apoio != null) {
+                Text(apoio, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
 }
 
 @Composable
@@ -380,26 +656,80 @@ private fun LinhaIndicadores(a: Indicador, b: Indicador) {
 @Composable
 private fun CartaoIndicador(indicador: Indicador, modifier: Modifier) {
     EmprestaCard(modifier) {
-        Column(
-            Modifier.fillMaxWidth().padding(14.dp).clearAndSetSemantics { contentDescription = "${indicador.rotulo}: ${indicador.valor}" },
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(14.dp)
+                .clearAndSetSemantics { contentDescription = "${indicador.rotulo}: ${indicador.valor}" },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                indicador.valor,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = indicador.destaque ?: MaterialTheme.colorScheme.onSurface
-            )
-            Text(indicador.rotulo, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Box(
+                Modifier.size(42.dp).background(indicador.cor.copy(alpha = 0.16f), RoundedCornerShape(12.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(indicador.icone, contentDescription = null, tint = indicador.cor, modifier = Modifier.size(22.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    indicador.valor,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    indicador.rotulo,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
 
 @Composable
+private fun Atalho(rotulo: String, icone: ImageVector, modifier: Modifier, onClick: () -> Unit) {
+    val forma = RoundedCornerShape(18.dp)
+    Row(
+        modifier
+            .clip(forma)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, forma)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Box(
+            Modifier.size(38.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(11.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icone, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
+        }
+        Text(
+            rotulo,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
 private fun CartaoGrafico(titulo: String, conteudo: @Composable () -> Unit) {
-    EmprestaCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+    EmprestaCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text(
+                titulo,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { heading() }
+            )
             conteudo()
         }
     }
@@ -408,10 +738,9 @@ private fun CartaoGrafico(titulo: String, conteudo: @Composable () -> Unit) {
 /** Cores dos gráficos: legíveis no tema claro e no escuro. Sempre acompanhadas de texto e número. */
 internal class Paleta(val verde: Color, val azul: Color, val laranja: Color, val cinza: Color, val serie: List<Color>)
 
-/** Cor legível para botões de texto: no tema escuro a cor primária (azul-marinho) some no fundo, então usa um azul claro. */
+/** Cor legível para botões de texto: azul-marinho no tema claro e amarelo no escuro (cor primária do tema). */
 @Composable
 internal fun corBotaoTexto(): Color {
-    // Azul-marinho no tema claro e amarelo no escuro (cor primária do tema).
     return MaterialTheme.colorScheme.primary
 }
 
@@ -442,35 +771,63 @@ private fun GraficoRosca(fatias: List<FatiaGrafico>, cor: (FatiaGrafico) -> Colo
         Text("Nenhum equipamento cadastrado.", style = MaterialTheme.typography.bodyMedium)
         return
     }
+    val progresso = rememberEntrada()
     val trilho = MaterialTheme.colorScheme.outlineVariant
     val descricao = "Situação dos equipamentos. " + fatias.joinToString(". ") { "${it.rotulo}: ${it.valor}" }
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Box(Modifier.size(160.dp).clearAndSetSemantics { contentDescription = descricao }, contentAlignment = Alignment.Center) {
+    Column(
+        Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Box(Modifier.size(176.dp).clearAndSetSemantics { contentDescription = descricao }, contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
-                val traco = 26.dp.toPx()
+                val traco = 24.dp.toPx()
                 val lado = size.minDimension - traco
                 val canto = Offset((size.width - lado) / 2f, (size.height - lado) / 2f)
-                drawArc(color = trilho, startAngle = 0f, sweepAngle = 360f, useCenter = false, topLeft = canto, size = Size(lado, lado), style = Stroke(traco))
+                drawArc(
+                    color = trilho, startAngle = 0f, sweepAngle = 360f, useCenter = false,
+                    topLeft = canto, size = Size(lado, lado), style = Stroke(traco)
+                )
+                val comValor = fatias.count { it.valor > 0 }
+                val folga = if (comValor > 1) 3f else 0f
                 var inicio = -90f
                 fatias.forEach { fatia ->
                     if (fatia.valor > 0) {
                         val angulo = 360f * fatia.valor / total
-                        drawArc(color = cor(fatia), startAngle = inicio, sweepAngle = angulo, useCenter = false, topLeft = canto, size = Size(lado, lado), style = Stroke(traco))
+                        val varredura = ((angulo - folga) * progresso).coerceAtLeast(0f)
+                        drawArc(
+                            color = cor(fatia), startAngle = inicio + folga / 2f, sweepAngle = varredura, useCenter = false,
+                            topLeft = canto, size = Size(lado, lado), style = Stroke(traco)
+                        )
                         inicio += angulo
                     }
                 }
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(total.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(total.toString(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 Text("equipamentos", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             fatias.forEach { fatia ->
                 val porcentagem = Math.round(100f * fatia.valor / total)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     Box(Modifier.size(14.dp).background(cor(fatia), CircleShape))
-                    Text("${fatia.rotulo}: ${fatia.valor} ($porcentagem%)", style = MaterialTheme.typography.bodyMedium)
+                    Text(fatia.rotulo, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Text("${fatia.valor}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                    Surface(shape = RoundedCornerShape(8.dp), color = cor(fatia).copy(alpha = 0.16f)) {
+                        Text(
+                            "$porcentagem%",
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
                 }
             }
         }
@@ -483,16 +840,18 @@ private fun GraficoBarras(fatias: List<FatiaGrafico>, paleta: Paleta, textoVazio
         Text(textoVazio, style = MaterialTheme.typography.bodyMedium)
         return
     }
+    val progresso = rememberEntrada()
     val maximo = fatias.maxOf { it.valor }.coerceAtLeast(1)
-    val trilho = MaterialTheme.colorScheme.outlineVariant
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val trilho = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         fatias.forEachIndexed { indice, fatia ->
             val cor = paleta.serie[indice % paleta.serie.size]
             Column(
                 Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = "${fatia.rotulo}: ${fatia.valor}" },
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size(10.dp).background(cor, CircleShape))
                     Text(fatia.rotulo, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                     Text(fatia.valor.toString(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                 }
@@ -500,7 +859,7 @@ private fun GraficoBarras(fatias: List<FatiaGrafico>, paleta: Paleta, textoVazio
                     val raio = CornerRadius(7.dp.toPx())
                     drawRoundRect(color = trilho, size = size, cornerRadius = raio)
                     if (fatia.valor > 0) {
-                        val largura = (size.width * fatia.valor / maximo).coerceAtLeast(14.dp.toPx())
+                        val largura = (size.width * fatia.valor / maximo * progresso).coerceAtLeast(14.dp.toPx())
                         drawRoundRect(color = cor, size = Size(largura, size.height), cornerRadius = raio)
                     }
                 }
