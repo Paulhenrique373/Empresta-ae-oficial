@@ -1,5 +1,7 @@
 package com.example.emprestaa
 
+import com.example.emprestaa.ui.theme.emprestaTopBarColors
+import com.example.emprestaa.ui.theme.emprestaNavItemColors
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -24,6 +26,9 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -102,6 +107,8 @@ fun GestaoDashboard(
     usuarioId: String,
     onSair: () -> Unit,
     onIr: (String) -> Unit,
+    modoVisual: String = "Claro",
+    onModoVisual: (String) -> Unit = {},
     viewModel: GestaoViewModel = viewModel(key = "gestao-$usuarioId")
 ) {
     val estado by viewModel.state.collectAsState()
@@ -180,6 +187,18 @@ fun GestaoDashboard(
                                 onClick = { menuAberto = false; onIr("auditoria") }
                             )
                             DropdownMenuItem(
+                                text = { Text("Tema claro") },
+                                leadingIcon = { Icon(Icons.Default.LightMode, contentDescription = null) },
+                                trailingIcon = { if (modoVisual != "Escuro") Icon(Icons.Default.Check, contentDescription = "Selecionado") },
+                                onClick = { menuAberto = false; onModoVisual("Claro") }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Tema escuro") },
+                                leadingIcon = { Icon(Icons.Default.DarkMode, contentDescription = null) },
+                                trailingIcon = { if (modoVisual == "Escuro") Icon(Icons.Default.Check, contentDescription = "Selecionado") },
+                                onClick = { menuAberto = false; onModoVisual("Escuro") }
+                            )
+                            DropdownMenuItem(
                                 text = { Text("Sair da conta") },
                                 leadingIcon = { Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null) },
                                 onClick = { menuAberto = false; confirmarSaida = true }
@@ -187,12 +206,7 @@ fun GestaoDashboard(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                    actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimary
-                )
+                colors = emprestaTopBarColors()
             )
         }
     ) { padding ->
@@ -391,8 +405,8 @@ internal class Paleta(val verde: Color, val azul: Color, val laranja: Color, val
 /** Cor legível para botões de texto: no tema escuro a cor primária (azul-marinho) some no fundo, então usa um azul claro. */
 @Composable
 internal fun corBotaoTexto(): Color {
-    val cores = MaterialTheme.colorScheme
-    return if (cores.background.luminance() < 0.5f) cores.tertiary else cores.primary
+    // Azul-marinho no tema claro e amarelo no escuro (cor primária do tema).
+    return MaterialTheme.colorScheme.primary
 }
 
 @Composable
@@ -492,7 +506,7 @@ private fun GraficoBarras(fatias: List<FatiaGrafico>, paleta: Paleta, textoVazio
 /** Barra inferior da área da Gestão. Cada etapa nova acrescenta um destino aqui. */
 @Composable
 internal fun BarraGestao(selecionada: String, onIr: (String) -> Unit) {
-    NavigationBar {
+    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
         listOf(
             Triple("painel", "Painel", Icons.Default.Home),
             Triple("equipamentos", "Equipamentos", Icons.Default.Devices),
@@ -504,7 +518,8 @@ internal fun BarraGestao(selecionada: String, onIr: (String) -> Unit) {
                 selected = selecionada == destino,
                 onClick = { if (selecionada != destino) onIr(destino) },
                 icon = { Icon(icone, contentDescription = null) },
-                label = { Text(rotulo, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                label = { Text(rotulo, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                colors = emprestaNavItemColors()
             )
         }
     }
@@ -512,7 +527,7 @@ internal fun BarraGestao(selecionada: String, onIr: (String) -> Unit) {
 
 /** Raiz da área da Gestão: alterna entre o painel e as telas de gerenciamento. */
 @Composable
-fun GestaoApp(nome: String, usuarioId: String, onSair: () -> Unit) {
+fun GestaoApp(nome: String, usuarioId: String, onSair: () -> Unit, modoVisual: String = "Claro", onModoVisual: (String) -> Unit = {}) {
     var tela by rememberSaveable { mutableStateOf("painel") }
     // O botão Voltar do celular leva de volta ao painel.
     BackHandler(enabled = tela != "painel") { tela = "painel" }
@@ -527,6 +542,6 @@ fun GestaoApp(nome: String, usuarioId: String, onSair: () -> Unit) {
     } else if (tela == "auditoria") {
         GestaoAuditoria(usuarioId = usuarioId, onIr = { tela = it })
     } else {
-        GestaoDashboard(nome = nome, usuarioId = usuarioId, onSair = onSair, onIr = { tela = it })
+        GestaoDashboard(nome = nome, usuarioId = usuarioId, onSair = onSair, onIr = { tela = it }, modoVisual = modoVisual, onModoVisual = onModoVisual)
     }
 }

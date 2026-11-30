@@ -1,5 +1,6 @@
 package com.example.emprestaa
 
+import com.example.emprestaa.ui.theme.emprestaTopBarColors
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -229,12 +230,7 @@ fun GestaoAuditoria(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                    actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimary
-                )
+                colors = emprestaTopBarColors()
             )
         }
     ) { padding ->

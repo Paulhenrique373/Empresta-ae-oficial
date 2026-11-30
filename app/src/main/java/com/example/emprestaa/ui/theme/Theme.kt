@@ -31,8 +31,9 @@ private val LightColorScheme = lightColorScheme(
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = BrandNavy,
-    onPrimary = BrandWhite,
+    // No tema escuro o amarelo da marca vira a cor de ação (botões, seleções, chaves), como no design de referência.
+    primary = BrandYellow,
+    onPrimary = Color(0xFF241A00),
     primaryContainer = Color(0xFF173B64),
     onPrimaryContainer = Color(0xFFEAF2FC),
     secondary = BrandYellow,
@@ -68,7 +69,7 @@ private val HighContrastLightColorScheme = lightColorScheme(
 )
 
 private val HighContrastDarkColorScheme = darkColorScheme(
-    primary = Color(0xFF174477), onPrimary = Color.White,
+    primary = Color(0xFFFFD54F), onPrimary = Color(0xFF171000),
     primaryContainer = Color(0xFF244D7A), onPrimaryContainer = Color.White,
     secondary = Color(0xFFFFD54F), onSecondary = Color(0xFF171000),
     secondaryContainer = Color(0xFF624A00), onSecondaryContainer = Color.White,

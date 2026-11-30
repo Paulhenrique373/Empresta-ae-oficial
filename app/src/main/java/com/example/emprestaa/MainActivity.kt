@@ -13,6 +13,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Accessibility
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Devices
@@ -39,6 +42,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.graphics.luminance
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.selection.toggleable
@@ -55,7 +61,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -70,6 +75,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextAlign
 import com.example.emprestaa.ui.theme.EmprestaAêTheme
+import com.example.emprestaa.ui.theme.BrandNavy
+import com.example.emprestaa.ui.theme.BrandWhite
+import com.example.emprestaa.ui.theme.emprestaTopBarColors
+import com.example.emprestaa.ui.theme.EmprestaFilter
 import com.example.emprestaa.ui.theme.AvailableGreen
 import com.example.emprestaa.ui.theme.PendingOrange
 import com.example.emprestaa.data.AuthViewModel
@@ -115,6 +124,22 @@ private fun agora(): String = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale("pt", 
 // true quando "Contraste alto" está ligado; usado onde o app aplica transparência fixa em cores.
 private val LocalAltoContraste = compositionLocalOf { false }
 
+/** Deixa os ícones da barra de status/navegação legíveis: escuros em fundo claro, claros em fundo escuro. */
+@Composable
+private fun IconesBarraSistema(forcarClaros: Boolean = false) {
+    val view = LocalView.current
+    val fundoEscuro = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val claros = forcarClaros || fundoEscuro
+    SideEffect {
+        val janela = (view.context as? android.app.Activity)?.window
+        if (janela != null) {
+            val controle = WindowCompat.getInsetsController(janela, view)
+            controle.isAppearanceLightStatusBars = !claros
+            controle.isAppearanceLightNavigationBars = !claros
+        }
+    }
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -128,13 +153,14 @@ class MainActivity : ComponentActivity() {
 private fun EmprestaAppRoot(authViewModel: AuthViewModel = viewModel()) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("empresta-ae-local", 0) }
-    var modo by remember { mutableStateOf(prefs.getString("modo_visual", "Aparelho") ?: "Aparelho") }
+    // Tema principal: claro. Quem tinha "Padrão" (acompanhar o celular) salvo passa a usar o claro.
+    var modo by remember { mutableStateOf(if (prefs.getString("modo_visual", "Claro") == "Escuro") "Escuro" else "Claro") }
     var acessibilidade by remember { mutableStateOf(AcessibilidadeStorage.carregar(prefs)) }
     var nomeProfessor by remember { mutableStateOf(prefs.getString("nome_professor", "") ?: "") }
     var demonstracaoAtiva by remember { mutableStateOf(prefs.getString("supabase_user_id", null) != null) }
     // Quem tem o perfil Gestão (mesmo com outros perfis) abre o painel da Gestão. O painel confirma isso no servidor.
     var areaGestao by remember { mutableStateOf(prefs.getBoolean("perfil_gestao", false)) }
-    val dark = modo == "Escuro" || (modo == "Aparelho" && isSystemInDarkTheme())
+    val dark = modo == "Escuro"
     // Se o Supabase perder a sessão (ex.: token recusado), volta ao login em vez de mostrar dados vazios.
     val sessaoPerdida by authViewModel.sessaoPerdida.collectAsState()
     LaunchedEffect(sessaoPerdida, demonstracaoAtiva) {
@@ -166,10 +192,13 @@ private fun EmprestaAppRoot(authViewModel: AuthViewModel = viewModel()) {
             LocalMinimumInteractiveComponentSize provides (if (acessibilidade.toqueAmpliado) 56.dp else 48.dp)
         ) {
             if (demonstracaoAtiva && areaGestao) {
+                IconesBarraSistema()
                 GestaoApp(
                     nome = nomeProfessor,
                     usuarioId = prefs.getString("supabase_user_id", "") ?: "",
-                    onSair = sairDaConta
+                    onSair = sairDaConta,
+                    modoVisual = modo,
+                    onModoVisual = { modo = it; prefs.edit().putString("modo_visual", it).apply() }
                 )
             } else if (demonstracaoAtiva) {
                 EmprestaApp(
@@ -195,6 +224,7 @@ private fun EmprestaAppRoot(authViewModel: AuthViewModel = viewModel()) {
 
 @Composable
 private fun TelaLogin(authViewModel: AuthViewModel, onContinuarDemonstracao: (com.example.emprestaa.data.SessaoUsuario) -> Unit) {
+    IconesBarraSistema()
     var usuario by remember { mutableStateOf("") }
     var senha by remember { mutableStateOf("") }
     var erroUsuario by remember { mutableStateOf(false) }
@@ -236,10 +266,10 @@ private fun TelaLogin(authViewModel: AuthViewModel, onContinuarDemonstracao: (co
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(20.dp)) {
-                    Icon(Icons.Default.Devices, contentDescription = "Símbolo Empresta Aê", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(15.dp).size(38.dp))
+                    Icon(Icons.Default.Devices, contentDescription = "Símbolo Empresta Aê", tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.padding(15.dp).size(38.dp))
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("Empresta Aê", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    Text("Empresta Aê", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     Text("Controle de equipamentos escolares", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
@@ -355,6 +385,7 @@ private fun EmprestaApp(modoVisual: String, nomeProfessor: String, onModoVisual:
     var mostrarProblema by remember { mutableStateOf(false) }
     var scannerVisible by remember { mutableStateOf(false) }
     var codigoEscaneado by remember { mutableStateOf<String?>(null) }
+    IconesBarraSistema(forcarClaros = scannerVisible)
     var equipamentoEtiqueta by remember { mutableStateOf<Equipamento?>(null) }
     var problemaCodigo by remember { mutableStateOf("") }
     var devolverEm by remember { mutableStateOf<Emprestimo?>(null) }
@@ -469,12 +500,12 @@ private fun EmprestaApp(modoVisual: String, nomeProfessor: String, onModoVisual:
         })
     } else Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }, topBar = {
         TopAppBar(title = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Surface(color = MaterialTheme.colorScheme.onPrimary.copy(alpha = .14f), shape = RoundedCornerShape(14.dp)) {
-                Icon(Icons.Default.Devices, contentDescription = "Empresta Aê", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.padding(9.dp).size(24.dp))
+            Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(14.dp)) {
+                Icon(Icons.Default.Devices, contentDescription = "Empresta Aê", tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.padding(9.dp).size(24.dp))
             }
             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text("Empresta Aê", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(if (nomeProfessor.isBlank()) "Professor" else nomeProfessor, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = if (LocalAltoContraste.current) 1f else .82f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("Empresta Aê", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (nomeProfessor.isBlank()) "Professor" else nomeProfessor, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         } }, navigationIcon = {
             if (aba == "Configurações") IconButton(onClick = { aba = abaAnterior }) {
@@ -496,7 +527,7 @@ private fun EmprestaApp(modoVisual: String, nomeProfessor: String, onModoVisual:
                     Icon(Icons.Default.Settings, contentDescription = "Configurações")
                 }
             }
-        }, colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.primary, titleContentColor = MaterialTheme.colorScheme.onPrimary, actionIconContentColor = MaterialTheme.colorScheme.onPrimary, navigationIconContentColor = MaterialTheme.colorScheme.onPrimary))
+        }, colors = emprestaTopBarColors())
     }, bottomBar = {
         NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 3.dp, windowInsets = NavigationBarDefaults.windowInsets) {
             listOf("Início" to "Início", "Pedir" to "Pedir", "Atividade" to "Atividade").forEach { (rótulo, destino) ->
@@ -602,45 +633,28 @@ private fun EmprestaApp(modoVisual: String, nomeProfessor: String, onModoVisual:
     codigoEscaneado?.let { codigo ->
         val equipamento = EquipmentCodeLookup.find(banco.equipamentos, codigo)
         val meuEmprestimo = equipamento?.let { eq -> banco.emprestimos.firstOrNull { it.devolucao == null && eq.codigo in it.codigos } }
-        val ocupado = loanState.loading
-        AlertDialog(
-            onDismissRequest = { codigoEscaneado = null },
-            title = { Text(if (equipamento == null) "Equipamento não encontrado" else "Equipamento identificado") },
-            text = {
-                if (equipamento == null) Text("Equipamento não encontrado. Verifique se o código está cadastrado no sistema.\n\nCódigo lido: $codigo")
-                else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(equipamento.nome, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("Patrimônio / código: ${equipamento.codigo}")
-                    Text("Categoria: ${equipamento.tipo}")
-                    StatusPill(if (meuEmprestimo != null) "Com você" else equipamento.status)
-                    when {
-                        meuEmprestimo != null -> Text("Este equipamento está emprestado para você.")
-                        equipamento.status == "Disponível" -> Text("Disponível para empréstimo.")
-                        equipamento.status == "Manutenção" -> Text("Em manutenção. Não pode ser emprestado agora.")
-                        else -> Text("Em uso por outra pessoa. Não pode ser emprestado agora.")
-                    }
-                    // Em manutenção o defeito já foi informado: não oferece "Informar problema" de novo.
-                    if (equipamento.status != "Manutenção") OutlinedButton(onClick = {
-                        problemaCodigo = equipamento.codigo; problemaDescricao = ""; mostrarProblema = true; codigoEscaneado = null
-                    }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.ReportProblem, null); Spacer(Modifier.width(8.dp)); Text("Informar problema") }
-                }
+        DetalhesEquipamentoDialog(
+            codigoLido = codigo,
+            equipamento = equipamento,
+            meuEmprestimo = meuEmprestimo,
+            podePedir = equipamento != null && EquipmentCodeLookup.canRequest(equipamento),
+            ocupado = loanState.loading,
+            onFechar = { codigoEscaneado = null },
+            onPedir = {
+                val idEquipamento = equipamento?.id?.toLongOrNull()
+                if (idEquipamento == null || userId.isBlank()) mensagem = "Entre novamente para realizar empréstimos."
+                else { loanViewModel.emprestar(idEquipamento, userId); codigoEscaneado = null }
             },
-            confirmButton = {
-                if (equipamento == null) TextButton(onClick = { codigoEscaneado = null }) { Text("Fechar") }
-                else if (meuEmprestimo != null) Button(onClick = {
-                    val idEmprestimo = meuEmprestimo.id.toLongOrNull()
-                    if (idEmprestimo == null || userId.isBlank()) mensagem = "Empréstimo ou sessão inválidos."
-                    else { loanViewModel.devolver(idEmprestimo, userId); codigoEscaneado = null }
-                }, enabled = !ocupado) { Text("Devolver equipamento") }
-                else if (EquipmentCodeLookup.canRequest(equipamento)) Button(onClick = {
-                    val idEquipamento = equipamento.id.toLongOrNull()
-                    if (idEquipamento == null || userId.isBlank()) mensagem = "Entre novamente para realizar empréstimos."
-                    else { loanViewModel.emprestar(idEquipamento, userId); codigoEscaneado = null }
-                }, enabled = !ocupado) { Text("Pedir emprestado") }
-                else TextButton(onClick = { codigoEscaneado = null }) { Text("Fechar") }
+            onDevolver = {
+                val idEmprestimo = meuEmprestimo?.id?.toLongOrNull()
+                if (idEmprestimo == null || userId.isBlank()) mensagem = "Empréstimo ou sessão inválidos."
+                else { loanViewModel.devolver(idEmprestimo, userId); codigoEscaneado = null }
             },
-            dismissButton = {
-                if (equipamento != null && (meuEmprestimo != null || EquipmentCodeLookup.canRequest(equipamento))) TextButton(onClick = { codigoEscaneado = null }) { Text("Cancelar") }
+            onProblema = {
+                problemaCodigo = equipamento?.codigo.orEmpty(); problemaDescricao = ""; mostrarProblema = true; codigoEscaneado = null
+            },
+            onHistorico = {
+                pesquisa = equipamento?.codigo.orEmpty(); filtroAtividade = "Todos"; aba = "Atividade"; codigoEscaneado = null
             }
         )
     }
@@ -654,16 +668,16 @@ private fun Inicio(banco: BancoLocal, nomeProfessor: String, onIr: (String) -> U
     val tablets = banco.equipamentos.count { it.tipo.contains("tablet", ignoreCase = true) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+            colors = CardDefaults.cardColors(containerColor = BrandNavy),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             shape = RoundedCornerShape(22.dp),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) { Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-            Surface(color = MaterialTheme.colorScheme.onPrimary.copy(alpha = .12f), shape = RoundedCornerShape(13.dp)) {
-                Icon(Icons.Default.Home, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.padding(10.dp).size(23.dp))
+            Surface(color = BrandWhite.copy(alpha = .12f), shape = RoundedCornerShape(13.dp)) {
+                Icon(Icons.Default.Home, contentDescription = null, tint = BrandWhite, modifier = Modifier.padding(10.dp).size(23.dp))
             }
-            Text(if (nomeProfessor.isBlank()) "Olá, professor(a)!" else "Olá, ${nomeProfessor.substringBefore(' ')}!", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text("Acompanhe os equipamentos da escola e gerencie seus empréstimos em um só lugar.", color = MaterialTheme.colorScheme.onPrimary.copy(alpha = if (LocalAltoContraste.current) 1f else .88f), style = MaterialTheme.typography.bodyMedium)
+            Text(if (nomeProfessor.isBlank()) "Olá, professor(a)!" else "Olá, ${nomeProfessor.substringBefore(' ')}!", color = BrandWhite, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("Acompanhe os equipamentos da escola e gerencie seus empréstimos em um só lugar.", color = BrandWhite.copy(alpha = if (LocalAltoContraste.current) 1f else .88f), style = MaterialTheme.typography.bodyMedium)
             Button(
                 onClick = onEscanear,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
@@ -694,12 +708,9 @@ private fun Inicio(banco: BancoLocal, nomeProfessor: String, onIr: (String) -> U
 
 @Composable
 private fun ResumoCard(titulo: String, valor: String, cor: androidx.compose.ui.graphics.Color, icone: ImageVector, modifier: Modifier = Modifier) {
-    Card(modifier, border = BorderStroke(1.dp, cor.copy(alpha = if (LocalAltoContraste.current) 1f else .22f)), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(icone, null, tint = cor, modifier = Modifier.size(18.dp))
-                Text(valor, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-            }
+    Card(modifier, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(valor, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             Text(titulo, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
     }
@@ -710,7 +721,7 @@ private fun Emprestar(onEscanear: () -> Unit, onBuscarCodigo: (String) -> Unit, 
     var codigoManual by remember { mutableStateOf("") }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { TituloSecao("Pedir equipamento", "Escaneie o QR Code ou o código de barras do equipamento que você vai usar.") }
-        item { Button(onClick = onEscanear, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Icon(Icons.Default.QrCode2, contentDescription = null); Spacer(Modifier.width(8.dp)); Text("Escanear equipamento") } }
+        item { Button(onClick = onEscanear, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Icon(Icons.Default.QrCode2, contentDescription = null); Spacer(Modifier.width(8.dp)); Text("Escanear equipamento", fontWeight = FontWeight.SemiBold) } }
         // Digitar o código fica logo abaixo do botão de escanear.
         item { Card(Modifier.fillMaxWidth(), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shape = RoundedCornerShape(18.dp)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -785,8 +796,8 @@ private fun Historico(banco: BancoLocal, pesquisa: String, onPesquisa: (String) 
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { TituloSecao("Minhas atividades", "Acompanhe pedidos, itens emprestados e devoluções.") }
-        item { OutlinedTextField(pesquisa, onPesquisa, Modifier.fillMaxWidth(), leadingIcon = { Icon(Icons.Default.Search, null) }, placeholder = { Text("Buscar equipamento") }, singleLine = true) }
-        item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("Todos", "Em aberto", "Concluídos").forEach { estado -> FilterChip(selected = filtro == estado, onClick = { onFiltro(estado) }, label = { Text(estado) }) } } }
+        item { OutlinedTextField(pesquisa, onPesquisa, Modifier.fillMaxWidth(), leadingIcon = { Icon(Icons.Default.Search, null) }, placeholder = { Text("Buscar equipamento") }, shape = RoundedCornerShape(14.dp), singleLine = true) }
+        item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("Todos", "Em aberto", "Concluídos").forEach { estado -> EmprestaFilter(text = estado, selected = filtro == estado, onClick = { onFiltro(estado) }) } } }
         if (lista.isEmpty()) item { EmptyActivityCard("Nenhuma atividade ainda", "Seus pedidos e devoluções aparecerão aqui.") }
         items(lista, key = { it.id }) { em ->
             var codigoParaConfirmar by remember(em.id) { mutableStateOf<String?>(null) }
@@ -796,7 +807,7 @@ private fun Historico(banco: BancoLocal, pesquisa: String, onPesquisa: (String) 
                 em.codigos.forEach { codigo ->
                     val item = banco.equipamentos.firstOrNull { it.codigo == codigo }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Default.Devices, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                        Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(10.dp)) { Icon(Icons.Default.Devices, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.padding(7.dp).size(18.dp)) }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) { Text(item?.nome ?: "Equipamento", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium); Text(codigo, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         if (codigo in em.devolvidos) StatusPill("Devolvido") else TextButton(onClick = { codigoParaConfirmar = codigo }, enabled = em.devolucao == null) { Text("Devolver") }
                     }
@@ -806,7 +817,17 @@ private fun Historico(banco: BancoLocal, pesquisa: String, onPesquisa: (String) 
             codigoParaConfirmar?.let { codigo -> AlertDialog(onDismissRequest = { codigoParaConfirmar = null }, title = { Text("Confirmar devolução") }, text = { Text("Confirma a devolução de ${banco.equipamentos.firstOrNull { it.codigo == codigo }?.nome ?: codigo} ($codigo)?") }, confirmButton = { Button(onClick = { codigoParaConfirmar = null; onDevolver(em, codigo) }) { Text("Confirmar") } }, dismissButton = { TextButton(onClick = { codigoParaConfirmar = null }) { Text("Voltar") } }) }
         }
         if (banco.problemas.isNotEmpty()) item { Text("Problemas informados (${banco.problemas.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp)) }
-        items(banco.problemas, key = { it.id }) { p -> Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp)) { Text("${p.codigo} • ${p.data}", fontWeight = FontWeight.SemiBold); Text(p.descricao) } } }
+        items(banco.problemas, key = { it.id }) { p ->
+            Card(Modifier.fillMaxWidth(), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp)) {
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Surface(color = PendingOrange.copy(alpha = .13f), shape = RoundedCornerShape(10.dp)) { Icon(Icons.Default.ReportProblem, null, tint = PendingOrange, modifier = Modifier.padding(7.dp).size(18.dp)) }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("${p.codigo} • ${p.data}", fontWeight = FontWeight.SemiBold)
+                        Text(p.descricao, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -904,7 +925,7 @@ private fun Mais(
 
         // A) Acessibilidade
         item {
-            SecaoConfig("Acessibilidade", "Ajustes para ler e tocar com mais facilidade.") {
+            SecaoConfig("Acessibilidade", "Ajustes para ler e tocar com mais facilidade.", Icons.Default.Accessibility) {
                 Text("Tamanho do texto", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 TamanhoTexto.entries.forEach { opcao ->
                     OpcaoUnica(opcao.rotulo, null, acessibilidade.tamanhoTexto == opcao, alturaMinima) {
@@ -926,9 +947,8 @@ private fun Mais(
 
         // B) Aparência
         item {
-            SecaoConfig("Aparência", "Escolha como prefere ver o aplicativo.") {
-                listOf(
-                    Triple("Aparelho", "Padrão", "Acompanha o tema do celular."),
+            SecaoConfig("Aparência", "Escolha como prefere ver o aplicativo.", Icons.Default.Palette) {
+                listOf<Triple<String, String, String?>>(
                     Triple("Claro", "Claro", null),
                     Triple("Escuro", "Escuro", null)
                 ).forEach { (valor, rotulo, detalhe) ->
@@ -941,7 +961,7 @@ private fun Mais(
 
         // D) Sobre
         item {
-            SecaoConfig("Sobre") {
+            SecaoConfig("Sobre", icone = Icons.Default.Info) {
                 Text("Empresta Aê", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text("Controle de equipamentos escolares", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("Versão ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -965,7 +985,7 @@ private fun Mais(
 }
 
 @Composable
-private fun SecaoConfig(titulo: String, descricao: String? = null, conteudo: @Composable ColumnScope.() -> Unit) {
+private fun SecaoConfig(titulo: String, descricao: String? = null, icone: ImageVector? = null, conteudo: @Composable ColumnScope.() -> Unit) {
     Card(
         Modifier.fillMaxWidth(),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -973,8 +993,15 @@ private fun SecaoConfig(titulo: String, descricao: String? = null, conteudo: @Co
         shape = RoundedCornerShape(18.dp)
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(titulo, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
-            if (descricao != null) Text(descricao, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (icone != null) Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(12.dp)) {
+                    Icon(icone, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.padding(9.dp).size(22.dp))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+                    if (descricao != null) Text(descricao, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             conteudo()
         }
     }
@@ -1044,7 +1071,9 @@ private fun AtivoCard(em: Emprestimo, equipamentos: List<Equipamento>, onDevolve
     Card(Modifier.fillMaxWidth(), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(Icons.Default.Devices, null, tint = MaterialTheme.colorScheme.primary)
+                Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(12.dp)) {
+                    Icon(Icons.Default.Devices, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.padding(9.dp).size(22.dp))
+                }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(item?.nome ?: "Equipamento", fontWeight = FontWeight.SemiBold)
                     Text("$codigo  •  desde ${em.inicio}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
