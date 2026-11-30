@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Devices
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Check
@@ -181,6 +182,11 @@ fun GestaoDashboard(
                             Icon(Icons.Default.MoreVert, contentDescription = "Mais opções")
                         }
                         DropdownMenu(expanded = menuAberto, onDismissRequest = { menuAberto = false }) {
+                            DropdownMenuItem(
+                                text = { Text("Professores e usuários") },
+                                leadingIcon = { Icon(Icons.Default.Group, contentDescription = null) },
+                                onClick = { menuAberto = false; onIr("professores") }
+                            )
                             DropdownMenuItem(
                                 text = { Text("Histórico e auditoria") },
                                 leadingIcon = { Icon(Icons.Default.History, contentDescription = null) },
@@ -539,6 +545,8 @@ fun GestaoApp(nome: String, usuarioId: String, onSair: () -> Unit, modoVisual: S
         GestaoOcorrencias(usuarioId = usuarioId, onIr = { tela = it })
     } else if (tela == "relatorios") {
         GestaoRelatorios(usuarioId = usuarioId, onIr = { tela = it })
+    } else if (tela == "professores") {
+        GestaoProfessores(usuarioId = usuarioId, onIr = { tela = it })
     } else if (tela == "auditoria") {
         GestaoAuditoria(usuarioId = usuarioId, onIr = { tela = it })
     } else {
