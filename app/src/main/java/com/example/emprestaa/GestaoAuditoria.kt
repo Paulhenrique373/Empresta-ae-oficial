@@ -1,5 +1,11 @@
 package com.example.emprestaa
 
+import com.example.emprestaa.ui.theme.GestaoHero
+import com.example.emprestaa.ui.theme.GestaoGradeIndicadores
+import com.example.emprestaa.ui.theme.GestaoCartaoItem
+import com.example.emprestaa.ui.theme.GestaoSelo
+import com.example.emprestaa.ui.theme.TomGestao
+import com.example.emprestaa.ui.theme.EmprestaFilter
 import com.example.emprestaa.ui.theme.emprestaTopBarColors
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
@@ -356,16 +362,16 @@ fun GestaoAuditoria(
                                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    FilterChip(
+                                    EmprestaFilter(
                                         selected = categoria == null,
                                         onClick = { categoriaNome = null },
-                                        label = { Text("Todas") }
+                                        text = "Todas"
                                     )
                                     categoriasPresentes.forEach { c ->
-                                        FilterChip(
+                                        EmprestaFilter(
                                             selected = categoria == c,
                                             onClick = { categoriaNome = c.name },
-                                            label = { Text(c.rotulo) }
+                                            text = c.rotulo
                                         )
                                     }
                                 }
@@ -380,13 +386,13 @@ fun GestaoAuditoria(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     TipoPeriodo.entries.forEach { t ->
-                                        FilterChip(
+                                        EmprestaFilter(
                                             selected = tipoPeriodo == t,
                                             onClick = {
                                                 if (t == TipoPeriodo.PERSONALIZADO) escolhendoDatas = true
                                                 else periodoNome = t.name
                                             },
-                                            label = { Text(t.rotulo) }
+                                            text = t.rotulo
                                         )
                                     }
                                 }
@@ -571,24 +577,22 @@ private fun AvisoAuditoria(texto: String, erro: Boolean, acao: String? = null, o
 @Composable
 private fun IndicadoresAuditoria(resumo: ResumoAuditoria) {
     val itens = buildList {
-        add(Triple("Total de registros", resumo.total, Icons.Default.History))
-        add(Triple("Últimos 7 dias", resumo.recentes, Icons.Default.Refresh))
-        add(Triple("Empréstimos", resumo.emprestimos, Icons.Default.SwapHoriz))
-        add(Triple("Devoluções", resumo.devolucoes, Icons.AutoMirrored.Filled.Undo))
-        add(Triple("Equipamentos", resumo.equipamentos, Icons.Default.Devices))
-        add(Triple("Ocorrências", resumo.ocorrencias, Icons.Default.Warning))
-        if (resumo.administrativas > 0) add(Triple("Alterações administrativas", resumo.administrativas, Icons.Default.Info))
-        if (resumo.outras > 0) add(Triple("Outras atividades", resumo.outras, Icons.Default.Info))
+        add(Triple("Empréstimos", resumo.emprestimos, Icons.Default.SwapHoriz to TomGestao.AZUL))
+        add(Triple("Devoluções", resumo.devolucoes, Icons.AutoMirrored.Filled.Undo to TomGestao.VERDE))
+        add(Triple("Equipamentos", resumo.equipamentos, Icons.Default.Devices to TomGestao.CINZA))
+        add(Triple("Ocorrências", resumo.ocorrencias, Icons.Default.Warning to TomGestao.LARANJA))
+        if (resumo.administrativas > 0) add(Triple("Alterações administrativas", resumo.administrativas, Icons.Default.Info to TomGestao.CINZA))
+        if (resumo.outras > 0) add(Triple("Outras atividades", resumo.outras, Icons.Default.Info to TomGestao.CINZA))
     }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        itens.chunked(2).forEach { linha ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                linha.forEach { (rotulo, valor, icone) ->
-                    CartaoIndicadorAuditoria(rotulo, valor, icone, Modifier.weight(1f))
-                }
-                if (linha.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        GestaoHero(
+            titulo = "Registros de atividade",
+            valor = resumo.total.toString(),
+            legenda = if (resumo.total == 1) "registro no total" else "registros no total",
+            icone = Icons.Default.History,
+            detalhe = "${resumo.recentes} nos últimos 7 dias"
+        )
+        GestaoGradeIndicadores(itens)
     }
 }
 
@@ -614,7 +618,7 @@ private fun CartaoRegistroAuditoria(registro: RegistroAuditoria, onAbrir: () -> 
     val (icone, fundo, conteudo) = estiloCategoria(registro.categoria)
     val titulo = registro.titulo
     val responsavel = registro.usuario ?: "Usuário não identificado"
-    EmprestaCard(
+    GestaoCartaoItem(conteudo,
         Modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
@@ -639,7 +643,7 @@ private fun CartaoRegistroAuditoria(registro: RegistroAuditoria, onAbrir: () -> 
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            EmprestaStatusBadge(registro.categoria.rotulo, containerColor = fundo, contentColor = conteudo)
+            GestaoSelo(registro.categoria.rotulo, conteudo)
         }
     }
 }

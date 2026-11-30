@@ -1,5 +1,10 @@
 package com.example.emprestaa
 
+import androidx.compose.material.icons.filled.Groups
+import com.example.emprestaa.ui.theme.GestaoHero
+import com.example.emprestaa.ui.theme.GestaoCartaoItem
+import com.example.emprestaa.ui.theme.GestaoSelo
+import com.example.emprestaa.ui.theme.EmprestaFilter
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -239,6 +244,15 @@ fun GestaoProfessores(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             item {
+                                GestaoHero(
+                                    titulo = "Professores e usuários",
+                                    valor = itens.size.toString(),
+                                    legenda = if (itens.size == 1) "usuário cadastrado" else "usuários cadastrados",
+                                    icone = Icons.Default.Groups,
+                                    detalhe = "${itens.count { it.ativo }} ativos · ${itens.count { !it.ativo }} inativos · ${itens.sumOf { it.emprestimosAtivos }} equipamento(s) emprestado(s)"
+                                )
+                            }
+                            item {
                                 OutlinedTextField(
                                     value = pesquisa,
                                     onValueChange = { pesquisa = it },
@@ -253,7 +267,7 @@ fun GestaoProfessores(
                                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     FILTROS_USUARIOS.forEach { f ->
                                         val total = itens.count { passaNoFiltro(it, f) }
-                                        FilterChip(selected = filtro == f, onClick = { filtro = f }, label = { Text("$f ($total)") })
+                                        EmprestaFilter(selected = filtro == f, onClick = { filtro = f }, text = "$f ($total)")
                                     }
                                 }
                             }
@@ -316,7 +330,7 @@ private fun CartaoProfessor(
     onAtivar: () -> Unit,
     onDesativar: () -> Unit
 ) {
-    EmprestaCard(Modifier.fillMaxWidth()) {
+    GestaoCartaoItem(corStatus, Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -331,11 +345,7 @@ private fun CartaoProfessor(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                EmprestaStatusBadge(
-                    text = if (item.ativo) "Ativo" else "Inativo",
-                    containerColor = corStatus.copy(alpha = .16f),
-                    contentColor = corStatus
-                )
+                GestaoSelo(if (item.ativo) "Ativo" else "Inativo", corStatus)
             }
             Text(
                 when (item.emprestimosAtivos) {

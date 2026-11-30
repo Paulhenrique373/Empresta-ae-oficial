@@ -1,5 +1,11 @@
 package com.example.emprestaa
 
+import androidx.compose.material.icons.filled.Devices
+import com.example.emprestaa.ui.theme.GestaoHero
+import com.example.emprestaa.ui.theme.GestaoCartaoItem
+import com.example.emprestaa.ui.theme.GestaoSelo
+import com.example.emprestaa.ui.theme.EmprestaTextField
+import com.example.emprestaa.ui.theme.EmprestaFilter
 import com.example.emprestaa.ui.theme.emprestaTopBarColors
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -259,19 +265,28 @@ fun GestaoEquipamentos(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             item {
-                                OutlinedTextField(
+                                GestaoHero(
+                                    titulo = "Equipamentos da escola",
+                                    valor = itens.size.toString(),
+                                    legenda = if (itens.size == 1) "equipamento cadastrado" else "equipamentos cadastrados",
+                                    icone = Icons.Default.Devices,
+                                    detalhe = "${contar("Disponível")} disponíveis · ${contar("Em uso")} em uso · ${contar("Manutenção")} em manutenção"
+                                )
+                            }
+                            item {
+                                EmprestaTextField(
                                     value = pesquisa,
                                     onValueChange = { pesquisa = it },
                                     modifier = Modifier.fillMaxWidth(),
-                                    label = { Text("Buscar por etiqueta, marca, modelo ou tipo") },
-                                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                                    label = "Buscar por etiqueta, marca, modelo ou tipo",
+                                    leadingIcon = Icons.Default.Search,
                                     singleLine = true
                                 )
                             }
                             item {
                                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     FILTROS_SITUACAO.forEach { f ->
-                                        FilterChip(selected = filtro == f, onClick = { filtro = f }, label = { Text("$f (${contar(f)})") })
+                                        EmprestaFilter(selected = filtro == f, onClick = { filtro = f }, text = "$f (${contar(f)})")
                                     }
                                 }
                             }
@@ -323,7 +338,7 @@ private fun MensagemEquipamentos(titulo: String, texto: String, botao: String?, 
 
 @Composable
 private fun CartaoEquipamento(eq: EquipamentoRow, cor: Color, onEditar: () -> Unit, onEtiqueta: () -> Unit) {
-    EmprestaCard(Modifier.fillMaxWidth()) {
+    GestaoCartaoItem(cor, Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -334,7 +349,7 @@ private fun CartaoEquipamento(eq: EquipamentoRow, cor: Color, onEditar: () -> Un
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                EmprestaStatusBadge(text = eq.status, containerColor = cor.copy(alpha = .16f), contentColor = cor)
+                GestaoSelo(eq.status, cor)
             }
             if (!eq.observacao.isNullOrBlank()) {
                 Text(eq.observacao, style = MaterialTheme.typography.bodySmall)
@@ -373,8 +388,8 @@ private fun FormularioEquipamentoDialog(
         title = { Text(if (editando == null) "Novo equipamento" else "Editar equipamento") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(marca, { marca = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Marca") }, singleLine = true, enabled = !salvando)
-                OutlinedTextField(modelo, { modelo = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Modelo") }, singleLine = true, enabled = !salvando)
+                EmprestaTextField(value = marca, onValueChange = { marca = it }, modifier = Modifier.fillMaxWidth(), label = "Marca", singleLine = true, enabled = !salvando)
+                EmprestaTextField(value = modelo, onValueChange = { modelo = it }, modifier = Modifier.fillMaxWidth(), label = "Modelo", singleLine = true, enabled = !salvando)
                 OutlinedTextField(
                     value = etiqueta,
                     onValueChange = { etiqueta = it.uppercase() },
@@ -385,10 +400,10 @@ private fun FormularioEquipamentoDialog(
                     enabled = editando == null && !salvando,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters)
                 )
-                OutlinedTextField(tipo, { tipo = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Tipo") }, singleLine = true, enabled = !salvando)
+                EmprestaTextField(value = tipo, onValueChange = { tipo = it }, modifier = Modifier.fillMaxWidth(), label = "Tipo", singleLine = true, enabled = !salvando)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Notebook", "Tablet").forEach { sugestao ->
-                        FilterChip(selected = tipo.trim().equals(sugestao, ignoreCase = true), onClick = { tipo = sugestao }, label = { Text(sugestao) }, enabled = !salvando)
+                        EmprestaFilter(selected = tipo.trim().equals(sugestao, ignoreCase = true), onClick = { tipo = sugestao }, text = sugestao, enabled = !salvando)
                     }
                 }
                 Row(

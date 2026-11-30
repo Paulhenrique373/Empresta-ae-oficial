@@ -1,5 +1,9 @@
 package com.example.emprestaa
 
+import com.example.emprestaa.ui.theme.GestaoGradeIndicadores
+import com.example.emprestaa.ui.theme.estiloIndicador
+import com.example.emprestaa.ui.theme.GestaoSelo
+import com.example.emprestaa.ui.theme.EmprestaFilter
 import com.example.emprestaa.ui.theme.emprestaTopBarColors
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
@@ -278,7 +282,7 @@ fun GestaoRelatorios(
                             RotuloSecao("Relatório")
                             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 CategoriaRelatorio.entries.forEach { c ->
-                                    FilterChip(selected = categoria == c, onClick = { categoriaNome = c.name }, label = { Text(c.rotulo) })
+                                    EmprestaFilter(selected = categoria == c, onClick = { categoriaNome = c.name }, text = c.rotulo)
                                 }
                             }
                         }
@@ -287,7 +291,7 @@ fun GestaoRelatorios(
                                 RotuloSecao("Período")
                                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     TipoPeriodo.entries.forEach { t ->
-                                        FilterChip(
+                                        EmprestaFilter(
                                             selected = tipoPeriodo == t,
                                             onClick = {
                                                 if (t == TipoPeriodo.PERSONALIZADO) {
@@ -296,7 +300,7 @@ fun GestaoRelatorios(
                                                     periodoNome = t.name
                                                 }
                                             },
-                                            label = { Text(t.rotulo) }
+                                            text = t.rotulo
                                         )
                                     }
                                 }
@@ -501,7 +505,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.conteudoEmprestimos(r
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
-                    EmprestaStatusBadge(text = e.situacao, containerColor = cor.copy(alpha = .16f), contentColor = cor)
+                    GestaoSelo(e.situacao, cor)
                 }
                 Text("Retirada: ${e.retiradaTexto ?: SEM_INFO}", style = MaterialTheme.typography.bodySmall)
                 Text("Devolução: ${e.devolucaoTexto ?: if (e.ativo) "Ainda não devolvido" else SEM_INFO}", style = MaterialTheme.typography.bodySmall)
@@ -624,7 +628,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.conteudoOcorrencias(r
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
-                    EmprestaStatusBadge(text = o.situacao, containerColor = cor.copy(alpha = .16f), contentColor = cor)
+                    GestaoSelo(o.situacao, cor)
                 }
                 Text("Professor: ${o.professor ?: SEM_INFO}", style = MaterialTheme.typography.bodySmall)
                 Text("Registrada em: ${o.dataTexto ?: SEM_INFO}", style = MaterialTheme.typography.bodySmall)
@@ -690,21 +694,7 @@ private fun NotaSemData(quantidade: Int) {
 
 @Composable
 private fun Indicadores(numeros: List<IndicadorRelatorio>) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        numeros.chunked(2).forEach { linha ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                linha.forEach { numero ->
-                    EmprestaCard(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = "${numero.rotulo}: ${numero.valor}" }) {
-                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(numero.valor.toString(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                            Text(numero.rotulo, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-                if (linha.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
-    }
+    GestaoGradeIndicadores(numeros.map { Triple(it.rotulo, it.valor, estiloIndicador(it.rotulo)) })
 }
 
 @Composable

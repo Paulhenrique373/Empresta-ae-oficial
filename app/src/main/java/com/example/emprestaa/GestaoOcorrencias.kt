@@ -1,5 +1,16 @@
 package com.example.emprestaa
 
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.CheckCircle
+import com.example.emprestaa.ui.theme.GestaoHero
+import com.example.emprestaa.ui.theme.GestaoGradeIndicadores
+import com.example.emprestaa.ui.theme.GestaoCartaoItem
+import com.example.emprestaa.ui.theme.GestaoSelo
+import com.example.emprestaa.ui.theme.TomGestao
+import com.example.emprestaa.ui.theme.EmprestaTextField
+import com.example.emprestaa.ui.theme.EmprestaFilter
 import com.example.emprestaa.ui.theme.emprestaTopBarColors
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -269,12 +280,12 @@ fun GestaoOcorrencias(
                                 )
                             }
                             item {
-                                OutlinedTextField(
+                                EmprestaTextField(
                                     value = pesquisa,
                                     onValueChange = { pesquisa = it },
                                     modifier = Modifier.fillMaxWidth(),
-                                    label = { Text("Buscar por equipamento, etiqueta, professor ou defeito") },
-                                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                                    label = "Buscar por equipamento, etiqueta, professor ou defeito",
+                                    leadingIcon = Icons.Default.Search,
                                     singleLine = true
                                 )
                             }
@@ -287,10 +298,10 @@ fun GestaoOcorrencias(
                                             FiltroOcorrencia.EM_ANALISE -> resumo.emAnalise
                                             FiltroOcorrencia.RESOLVIDAS -> resumo.resolvidas
                                         }
-                                        FilterChip(
+                                        EmprestaFilter(
                                             selected = filtro == f,
                                             onClick = { filtroNome = f.name },
-                                            label = { Text("${f.rotulo} ($quantidade)") }
+                                            text = "${f.rotulo} ($quantidade)"
                                         )
                                     }
                                 }
@@ -374,20 +385,23 @@ private fun MensagemOcorrencias(titulo: String, texto: String, botao: String?, o
 
 @Composable
 private fun IndicadoresOcorrencias(resumo: ResumoOcorrencias) {
-    val numeros = listOf(
-        IndicadorOcorrencia("Total de ocorrências", resumo.total),
-        IndicadorOcorrencia("Pendentes", resumo.pendentes),
-        IndicadorOcorrencia("Em análise", resumo.emAnalise),
-        IndicadorOcorrencia("Resolvidas", resumo.resolvidas),
-        IndicadorOcorrencia("Equipamentos com problemas", resumo.equipamentosComProblema)
-    )
+    val emAberto = resumo.pendentes + resumo.emAnalise
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        numeros.chunked(2).forEach { linha ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                linha.forEach { numero -> CartaoIndicador(numero, Modifier.weight(1f)) }
-                if (linha.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
+        GestaoHero(
+            titulo = "Ocorrências em aberto",
+            valor = emAberto.toString(),
+            legenda = if (emAberto == 1) "precisa de atenção" else "precisam de atenção",
+            icone = Icons.Default.Warning,
+            detalhe = "${resumo.equipamentosComProblema} equipamento(s) com problema · ${resumo.resolvidas} resolvida(s)"
+        )
+        GestaoGradeIndicadores(
+            listOf(
+                Triple("Total de ocorrências", resumo.total, Icons.Default.History to TomGestao.AZUL),
+                Triple("Pendentes", resumo.pendentes, Icons.Default.Warning to TomGestao.VERMELHO),
+                Triple("Em análise", resumo.emAnalise, Icons.Default.Build to TomGestao.LARANJA),
+                Triple("Resolvidas", resumo.resolvidas, Icons.Default.CheckCircle to TomGestao.VERDE)
+            )
+        )
     }
 }
 
@@ -405,7 +419,7 @@ private fun CartaoIndicador(numero: IndicadorOcorrencia, modifier: Modifier) {
 private fun CartaoOcorrencia(item: OcorrenciaGestao, cor: Color, onAbrir: () -> Unit) {
     val equipamento = item.equipamento ?: "Equipamento não identificado"
     val professor = item.professor ?: "Professor não identificado"
-    EmprestaCard(
+    GestaoCartaoItem(cor,
         Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
             .clickable(onClickLabel = "Ver detalhes da ocorrência", role = Role.Button, onClick = onAbrir)
@@ -422,7 +436,7 @@ private fun CartaoOcorrencia(item: OcorrenciaGestao, cor: Color, onAbrir: () -> 
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                EmprestaStatusBadge(text = item.situacao, containerColor = cor.copy(alpha = .16f), contentColor = cor)
+                GestaoSelo(item.situacao, cor)
             }
             Text(
                 item.descricao ?: "Sem descrição informada.",
@@ -460,7 +474,7 @@ private fun DetalheOcorrenciaDialog(
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Situação", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    EmprestaStatusBadge(text = item.situacao, containerColor = cor.copy(alpha = .16f), contentColor = cor)
+                    GestaoSelo(item.situacao, cor)
                 }
                 LinhaDetalheOcorrencia("Equipamento", item.equipamento ?: SEM_INFORMACAO)
                 LinhaDetalheOcorrencia("Número da etiqueta", item.etiqueta ?: SEM_INFORMACAO)

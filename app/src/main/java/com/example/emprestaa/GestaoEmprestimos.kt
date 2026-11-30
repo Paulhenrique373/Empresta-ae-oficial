@@ -1,5 +1,15 @@
 package com.example.emprestaa
 
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.CheckCircle
+import com.example.emprestaa.ui.theme.GestaoHero
+import com.example.emprestaa.ui.theme.GestaoGradeIndicadores
+import com.example.emprestaa.ui.theme.GestaoCartaoItem
+import com.example.emprestaa.ui.theme.GestaoSelo
+import com.example.emprestaa.ui.theme.TomGestao
+import com.example.emprestaa.ui.theme.EmprestaTextField
+import com.example.emprestaa.ui.theme.EmprestaFilter
 import com.example.emprestaa.ui.theme.emprestaTopBarColors
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -197,25 +207,25 @@ fun GestaoEmprestimos(
                             item { IndicadoresEmprestimos(resumo) }
                             item {
                                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    FilterChip(
+                                    EmprestaFilter(
                                         selected = !mostrarHistorico,
                                         onClick = { mostrarHistorico = false },
-                                        label = { Text("Todos os empréstimos") }
+                                        text = "Todos os empréstimos"
                                     )
-                                    FilterChip(
+                                    EmprestaFilter(
                                         selected = mostrarHistorico,
                                         onClick = { mostrarHistorico = true },
-                                        label = { Text("Histórico de devoluções (${resumo.devolvidos})") }
+                                        text = "Histórico de devoluções (${resumo.devolvidos})"
                                     )
                                 }
                             }
                             item {
-                                OutlinedTextField(
+                                EmprestaTextField(
                                     value = pesquisa,
                                     onValueChange = { pesquisa = it },
                                     modifier = Modifier.fillMaxWidth(),
-                                    label = { Text("Buscar por professor, etiqueta ou equipamento") },
-                                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                                    label = "Buscar por professor, etiqueta ou equipamento",
+                                    leadingIcon = Icons.Default.Search,
                                     singleLine = true
                                 )
                             }
@@ -227,10 +237,10 @@ fun GestaoEmprestimos(
                                             FiltroEmprestimo.ATIVOS -> resumo.ativos
                                             FiltroEmprestimo.DEVOLVIDOS -> resumo.devolvidos
                                         }
-                                        FilterChip(
+                                        EmprestaFilter(
                                             selected = filtro == f,
                                             onClick = { filtroNome = f.name },
-                                            label = { Text("${f.rotulo} ($quantidade)") }
+                                            text = "${f.rotulo} ($quantidade)"
                                         )
                                     }
                                 }
@@ -316,20 +326,20 @@ private fun MensagemEmprestimos(titulo: String, texto: String, botao: String?, o
 
 @Composable
 private fun IndicadoresEmprestimos(resumo: ResumoEmprestimos) {
-    val numeros = listOf(
-        NumeroResumo("Total de empréstimos", resumo.total),
-        NumeroResumo("Empréstimos ativos", resumo.ativos),
-        NumeroResumo("Empréstimos devolvidos", resumo.devolvidos),
-        NumeroResumo("Equipamentos emprestados agora", resumo.equipamentosEmprestados),
-        NumeroResumo("Professores com empréstimo ativo", resumo.professoresComEmprestimo)
-    )
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        numeros.chunked(2).forEach { linha ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                linha.forEach { numero -> CartaoNumero(numero, Modifier.weight(1f)) }
-                if (linha.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
+        GestaoHero(
+            titulo = "Empréstimos agora",
+            valor = resumo.ativos.toString(),
+            legenda = if (resumo.ativos == 1) "empréstimo ativo" else "empréstimos ativos",
+            icone = Icons.Default.SwapHoriz,
+            detalhe = "${resumo.professoresComEmprestimo} professor(es) com equipamento · ${resumo.equipamentosEmprestados} equipamento(s) emprestado(s)"
+        )
+        GestaoGradeIndicadores(
+            listOf(
+                Triple("Total de empréstimos", resumo.total, Icons.Default.History to TomGestao.AZUL),
+                Triple("Empréstimos devolvidos", resumo.devolvidos, Icons.Default.CheckCircle to TomGestao.VERDE)
+            )
+        )
     }
 }
 
@@ -348,7 +358,7 @@ private fun CartaoEmprestimo(item: EmprestimoGestao, cor: Color, historico: Bool
     val professor = item.professor ?: "Professor não identificado"
     val equipamento = item.equipamento ?: "Equipamento não identificado"
     val devolucao = item.devolucaoTexto ?: if (item.ativo) "Ainda não devolvido" else NAO_INFORMADO
-    EmprestaCard(
+    GestaoCartaoItem(cor,
         Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
             .clickable(onClickLabel = "Ver detalhes do empréstimo", role = Role.Button, onClick = onAbrir)
@@ -364,7 +374,7 @@ private fun CartaoEmprestimo(item: EmprestimoGestao, cor: Color, historico: Bool
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                EmprestaStatusBadge(text = item.situacao, containerColor = cor.copy(alpha = .16f), contentColor = cor)
+                GestaoSelo(item.situacao, cor)
             }
             Text("Retirada: ${item.retiradaTexto ?: NAO_INFORMADO}", style = MaterialTheme.typography.bodySmall)
             // No histórico de devoluções a data de devolução é o dado principal; na lista geral aparece só quando existe ou está ativo.
@@ -392,7 +402,7 @@ private fun DetalheEmprestimoDialog(item: EmprestimoGestao, cor: Color, onFechar
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Situação", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    EmprestaStatusBadge(text = item.situacao, containerColor = cor.copy(alpha = .16f), contentColor = cor)
+                    GestaoSelo(item.situacao, cor)
                 }
                 LinhaDetalhe("Professor responsável", item.professor ?: NAO_INFORMADO)
                 LinhaDetalhe("Equipamento", item.equipamento ?: NAO_INFORMADO)
