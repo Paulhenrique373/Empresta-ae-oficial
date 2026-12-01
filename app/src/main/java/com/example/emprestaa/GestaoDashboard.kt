@@ -196,7 +196,7 @@ fun GestaoDashboard(
                         Text(
                             if (nome.isBlank()) "Olá!" else "Olá, ${nome.substringBefore(' ')}!",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = LocalContentColor.current.copy(alpha = .82f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
