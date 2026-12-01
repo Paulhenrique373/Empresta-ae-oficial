@@ -463,6 +463,30 @@ class EmprestimoRepository {
         )
     }
 
+    /**
+     * Gestão: empresta em nome de um professor. Usa o registrar_emprestimo que já existe no banco
+     * (versão com p_id_professor); o servidor só aceita se quem chama for da Gestão.
+     */
+    suspend fun retirarPara(equipamentoId: Long, usuarioId: String) {
+        SupabaseProvider.client.postgrest.rpc(
+            "registrar_emprestimo",
+            kotlinx.serialization.json.buildJsonObject {
+                put(
+                    "p_id_equipamento",
+                    kotlinx.serialization.json.JsonPrimitive(equipamentoId)
+                )
+                put(
+                    "p_observacao",
+                    kotlinx.serialization.json.JsonNull
+                )
+                put(
+                    "p_id_professor",
+                    kotlinx.serialization.json.JsonPrimitive(usuarioId)
+                )
+            }
+        )
+    }
+
     suspend fun devolver(emprestimoId: Long) {
         SupabaseProvider.client.postgrest.rpc(
             "registrar_devolucao",

@@ -738,6 +738,21 @@ private fun Emprestar(onEscanear: () -> Unit, onBuscarCodigo: (String) -> Unit, 
         // Com 2 ou mais equipamentos, aparece a opção de devolver todos de uma vez.
         if (ativos.size > 1) item { OutlinedButton(onClick = onDevolverTodos, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Devolver todos (${ativos.size})") } }
         items(ativos, key = { it.id }) { AtivoCard(it, equipamentos, onDevolver, onProblemaEquipamento) }
+        // Só os equipamentos livres: tocar abre a mesma janela do escaneamento, com o botão Pedir emprestado.
+        val livres = equipamentos.filter { it.status == "Disponível" }.sortedBy { it.nome }
+        item { Text("Livres para pedir (${livres.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+        if (livres.isEmpty()) item { Text("Nenhum equipamento livre no momento.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        items(livres, key = { "livre-${it.id}" }) { eq ->
+            Card(Modifier.fillMaxWidth().clickable(onClickLabel = "Ver ${eq.nome} e pedir emprestado") { onBuscarCodigo(eq.codigo) }, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shape = RoundedCornerShape(16.dp)) {
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(eq.nome, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                        Text("${eq.tipo} • ${eq.codigo}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                    }
+                    StatusPill("Disponível")
+                }
+            }
+        }
     }
 }
 

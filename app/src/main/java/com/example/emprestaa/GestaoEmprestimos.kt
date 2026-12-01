@@ -1,6 +1,8 @@
 package com.example.emprestaa
 
 import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.CheckCircle
 import com.example.emprestaa.ui.theme.GestaoHero
@@ -46,6 +48,9 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -62,6 +67,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -100,8 +106,8 @@ private fun corSituacaoEmprestimo(item: EmprestimoGestao, paleta: Paleta): Color
 private data class NumeroResumo(val rotulo: String, val valor: Int)
 
 /**
- * Empréstimos e devoluções de todos os professores (somente consulta para a Gestão). O acesso é validado no
- * servidor (usuario_e_gestao) e os dados continuam protegidos pela RLS. Não há ação de alterar registros.
+ * Empréstimos e devoluções de todos os professores. A Gestão consulta e pode devolver, em nome do professor,
+ * um empréstimo ativo. O acesso é validado no servidor (usuario_e_gestao) e os dados continuam protegidos pela RLS.
  *
  * @param usuarioId id do usuário logado; separa o estado da tela entre contas diferentes no mesmo aparelho.
  */
@@ -114,6 +120,22 @@ fun GestaoEmprestimos(
 ) {
     val estado by viewModel.state.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
+    val contexto = LocalContext.current
+    val avisosPersistentes = remember {
+        AcessibilidadeStorage.carregar(contexto.getSharedPreferences("empresta-ae-local", 0)).avisosPersistentes
+    }
+    val snackbar = remember { SnackbarHostState() }
+
+    LaunchedEffect(estado.aviso) {
+        estado.aviso?.let {
+            snackbar.showSnackbar(
+                message = it,
+                withDismissAction = avisosPersistentes,
+                duration = if (avisosPersistentes) SnackbarDuration.Indefinite else SnackbarDuration.Short
+            )
+            viewModel.consumirAviso()
+        }
+    }
 
     // Carrega ao abrir/voltar ao app e repete a cada 30 s somente enquanto a tela está visível.
     LaunchedEffect(viewModel, lifecycleOwner) {
@@ -130,17 +152,81 @@ fun GestaoEmprestimos(
     var filtroNome by rememberSaveable { mutableStateOf(FiltroEmprestimo.TODOS.name) }
     var mostrarHistorico by rememberSaveable { mutableStateOf(false) }
     var detalheId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var confirmarDevolucaoId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var novoEmprestimo by rememberSaveable { mutableStateOf(false) }
     val paleta = rememberPaleta()
     val filtro = FiltroEmprestimo.entries.firstOrNull { it.name == filtroNome } ?: FiltroEmprestimo.TODOS
 
     val detalhe = detalheId?.let { id -> estado.itens.firstOrNull { it.id == id } }
     if (detalhe != null) {
-        DetalheEmprestimoDialog(item = detalhe, cor = corSituacaoEmprestimo(detalhe, paleta), onFechar = { detalheId = null })
+        DetalheEmprestimoDialog(
+            item = detalhe,
+            cor = corSituacaoEmprestimo(detalhe, paleta),
+            salvando = estado.salvando,
+            onDevolver = { confirmarDevolucaoId = detalhe.id },
+            onFechar = { detalheId = null }
+        )
+    }
+
+    if (novoEmprestimo) {
+        NovoEmprestimoDialog(
+            professores = estado.professoresAtivos,
+            equipamentos = estado.equipamentosLivres,
+            salvando = estado.salvando,
+            onConfirmar = { professor, equipamento ->
+                viewModel.emprestarPara(professor, equipamento) { novoEmprestimo = false }
+            },
+            onFechar = { novoEmprestimo = false }
+        )
+    }
+
+    val paraDevolver = confirmarDevolucaoId?.let { id -> estado.itens.firstOrNull { it.id == id } }
+    if (paraDevolver != null) {
+        AlertDialog(
+            onDismissRequest = { if (!estado.salvando) confirmarDevolucaoId = null },
+            title = { Text("Devolver equipamento?") },
+            text = {
+                Text(
+                    "Registrar a devolução de ${paraDevolver.equipamento ?: "este equipamento"} " +
+                            "(etiqueta ${paraDevolver.etiqueta ?: NAO_INFORMADO}) em nome de " +
+                            "${paraDevolver.professor ?: "professor não identificado"}? " +
+                            "Use quando o professor não puder devolver. O equipamento volta a ficar disponível."
+                )
+            },
+            confirmButton = {
+                Button(
+                    enabled = !estado.salvando,
+                    onClick = {
+                        viewModel.devolver(paraDevolver) {
+                            confirmarDevolucaoId = null
+                            detalheId = null
+                        }
+                    }
+                ) { Text(if (estado.salvando) "Registrando…" else "Devolver") }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !estado.salvando,
+                    onClick = { confirmarDevolucaoId = null },
+                    colors = ButtonDefaults.textButtonColors(contentColor = corBotaoTexto())
+                ) { Text("Cancelar") }
+            }
+        )
     }
 
     val ocupado = estado.carregando || estado.atualizando
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = { BarraGestao(selecionada = "emprestimos", onIr = onIr) },
+        floatingActionButton = {
+            if (estado.resumo != null && !estado.acessoNegado) {
+                ExtendedFloatingActionButton(
+                    onClick = { novoEmprestimo = true },
+                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                    text = { Text("Novo empréstimo") }
+                )
+            }
+        },
         topBar = {
             TopAppBar(
                 title = {
@@ -201,7 +287,7 @@ fun GestaoEmprestimos(
                         }
                         LazyColumn(
                             Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             item { IndicadoresEmprestimos(resumo) }
@@ -394,7 +480,13 @@ private fun LinhaDetalhe(rotulo: String, valor: String) {
 }
 
 @Composable
-private fun DetalheEmprestimoDialog(item: EmprestimoGestao, cor: Color, onFechar: () -> Unit) {
+private fun DetalheEmprestimoDialog(
+    item: EmprestimoGestao,
+    cor: Color,
+    salvando: Boolean,
+    onDevolver: () -> Unit,
+    onFechar: () -> Unit
+) {
     AlertDialog(
         onDismissRequest = onFechar,
         title = { Text("Empréstimo nº ${item.id}") },
@@ -416,7 +508,16 @@ private fun DetalheEmprestimoDialog(item: EmprestimoGestao, cor: Color, onFechar
             }
         },
         confirmButton = {
-            TextButton(onClick = onFechar, colors = ButtonDefaults.textButtonColors(contentColor = corBotaoTexto())) { Text("Fechar") }
+            if (item.ativo) {
+                Button(onClick = onDevolver, enabled = !salvando) { Text("Devolver pelo professor") }
+            } else {
+                TextButton(onClick = onFechar, colors = ButtonDefaults.textButtonColors(contentColor = corBotaoTexto())) { Text("Fechar") }
+            }
+        },
+        dismissButton = {
+            if (item.ativo) {
+                TextButton(onClick = onFechar, colors = ButtonDefaults.textButtonColors(contentColor = corBotaoTexto())) { Text("Fechar") }
+            }
         }
     )
 }

@@ -2,7 +2,24 @@ package com.example.emprestaa.data
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.emprestaa.BuildConfig
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
+import io.ktor.http.isSuccess
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.Json
 import io.github.jan.supabase.postgrest.query.Columns
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -100,6 +117,43 @@ class GestaoProfessoresRepository {
                 )
             }
             .sortedBy { normalizarTexto(it.nome) }
+    }
+
+    /**
+     * Cria a conta chamando a Edge Function "criar-usuario" que já está publicada no Supabase
+     * (ação "criar"). A chave service_role fica só no servidor; o app envia o token da Gestão logada.
+     */
+    suspend fun criar(nome: String, email: String, senha: String, perfil: String) {
+        val token = client.auth.currentAccessTokenOrNull()
+            ?: throw IllegalStateException("Sessão expirada. Entre novamente na sua conta.")
+        val corpo = buildJsonObject {
+            put("acao", JsonPrimitive("criar"))
+            put("nome_completo", JsonPrimitive(nome))
+            put("email", JsonPrimitive(email))
+            put("senha", JsonPrimitive(senha))
+            put("perfil", JsonPrimitive(perfil))
+        }.toString()
+        val http = HttpClient(OkHttp)
+        try {
+            val resposta = http.post("${BuildConfig.SUPABASE_URL.trimEnd('/')}/functions/v1/criar-usuario") {
+                header("Authorization", "Bearer $token")
+                header("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                contentType(ContentType.Application.Json)
+                setBody(corpo)
+            }
+            if (!resposta.status.isSuccess()) {
+                val texto = resposta.bodyAsText()
+                val mensagem = runCatching {
+                    val json = Json.parseToJsonElement(texto).jsonObject
+                    (json["erro"] ?: json["error"])?.jsonPrimitive?.contentOrNull
+                }.getOrNull()
+                throw IllegalStateException(
+                    mensagem ?: "Não foi possível cadastrar (código ${resposta.status.value}). Confira se a função criar-usuario foi publicada."
+                )
+            }
+        } finally {
+            http.close()
+        }
     }
 
     suspend fun alterarAtivo(id: String, ativo: Boolean) {
@@ -208,6 +262,37 @@ class GestaoProfessoresViewModel(
                 repository.listar()
             }.onSuccess { lista ->
                 _state.value = _state.value.copy(itens = lista, salvando = false, erro = null, aviso = "Nome atualizado.")
+                onSucesso()
+            }.onFailure { erro ->
+                if (erro is CancellationException) throw erro
+                _state.value = _state.value.copy(salvando = false, erroSalvar = mensagemProfessores(erro))
+            }
+        }
+    }
+
+    /** Cadastra um novo professor (ou PAEET). Chama onSucesso quando a conta for criada. */
+    fun criar(nome: String, email: String, senha: String, perfil: String, onSucesso: () -> Unit) {
+        if (_state.value.salvando) return
+        val n = nome.trim()
+        val e = email.trim().lowercase()
+        val erroCampos = when {
+            n.length < 3 -> "Informe o nome completo."
+            !e.contains("@") || !e.substringAfter("@").contains(".") -> "Informe um e-mail válido, com @."
+            senha.length < 6 -> "A senha precisa ter pelo menos 6 caracteres."
+            else -> null
+        }
+        if (erroCampos != null) {
+            _state.value = _state.value.copy(erroSalvar = erroCampos)
+            return
+        }
+        viewModelScope.launch {
+            _state.value = _state.value.copy(salvando = true, erroSalvar = null)
+            runCatching {
+                check(gestao.usuarioEGestao()) { "Esta conta não tem permissão de Gestão." }
+                repository.criar(n, e, senha, perfil)
+                repository.listar()
+            }.onSuccess { lista ->
+                _state.value = _state.value.copy(itens = lista, salvando = false, erro = null, aviso = "Conta de $n criada.")
                 onSucesso()
             }.onFailure { erro ->
                 if (erro is CancellationException) throw erro

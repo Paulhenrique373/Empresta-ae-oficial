@@ -1,4 +1,3 @@
-
 package com.example.emprestaa.data
 
 import androidx.lifecycle.ViewModel
@@ -64,6 +63,9 @@ data class ResumoEmprestimos(
     val professoresComEmprestimo: Int
 )
 
+/** Opção de lista (professor ou equipamento) usada na janela de novo empréstimo. */
+data class OpcaoEmprestimo(val id: String, val titulo: String, val apoio: String)
+
 data class GestaoEmprestimosUiState(
     val carregando: Boolean = true,
     val atualizando: Boolean = false,
@@ -73,7 +75,15 @@ data class GestaoEmprestimosUiState(
     val resumo: ResumoEmprestimos? = null,
     val professoresIndisponiveis: Boolean = false,
     val equipamentosIndisponiveis: Boolean = false,
-    val atualizadoEm: String? = null
+    val atualizadoEm: String? = null,
+    /** true enquanto uma devolução feita pela Gestão está sendo registrada. */
+    val salvando: Boolean = false,
+    /** Mensagem mostrada uma vez (snackbar): sucesso ou erro da devolução/empréstimo. */
+    val aviso: String? = null,
+    /** Contas ativas de professor/PAEET, para a Gestão escolher em "Novo empréstimo". */
+    val professoresAtivos: List<OpcaoEmprestimo> = emptyList(),
+    /** Equipamentos com situação "Disponível". */
+    val equipamentosLivres: List<OpcaoEmprestimo> = emptyList()
 )
 
 private val FORMATO_DATA_HORA: DateTimeFormatter =
@@ -293,7 +303,7 @@ private fun mensagemEmprestimos(erro: Throwable): String {
 
 /**
  * Empréstimos e devoluções para a Gestão.
- * Somente consulta.
+ * Consulta, devolução e empréstimo em nome do professor (RPCs registrar_devolucao e registrar_emprestimo com p_id_professor).
  *
  * O perfil é validado no servidor e a RLS do Supabase
  * continua decidindo o que a conta consegue ler.
@@ -376,7 +386,11 @@ class GestaoEmprestimosViewModel(
                         return@onSuccess
                     }
 
-                    _state.value = novo
+                    // Preserva o aviso e o estado "salvando" de uma devolução em andamento.
+                    _state.value = novo.copy(
+                        salvando = _state.value.salvando,
+                        aviso = _state.value.aviso
+                    )
                 }
 
             }.onFailure { erro ->
@@ -394,6 +408,71 @@ class GestaoEmprestimosViewModel(
                 }
             }
         }
+    }
+
+    /**
+     * Devolve, em nome do professor, um empréstimo ativo.
+     * O servidor confere de novo se a conta é da Gestão (registrar_devolucao).
+     * Chama onSucesso quando a devolução for registrada.
+     */
+    fun devolver(item: EmprestimoGestao, onSucesso: () -> Unit) {
+        if (_state.value.salvando) return
+        if (!item.ativo) {
+            _state.value = _state.value.copy(aviso = "Este empréstimo já foi devolvido.")
+            return
+        }
+        viewModelScope.launch {
+            _state.value = _state.value.copy(salvando = true)
+            runCatching {
+                check(gestao.usuarioEGestao()) { "Esta conta não tem permissão de Gestão." }
+                emprestimos.devolver(item.id)
+            }.onSuccess {
+                _state.value = _state.value.copy(salvando = false, aviso = "Devolução registrada.")
+                onSucesso()
+                carregar()
+            }.onFailure { erro ->
+                if (erro is CancellationException) throw erro
+                _state.value = _state.value.copy(salvando = false, aviso = mensagemEmprestimos(erro))
+                // Pode ser que o empréstimo já tenha sido devolvido por outra pessoa: atualiza a lista.
+                carregar(silencioso = true)
+            }
+        }
+    }
+
+    /**
+     * Empresta um equipamento livre em nome de um professor.
+     * O servidor confere a Gestão, a conta ativa do professor e a disponibilidade do equipamento.
+     */
+    fun emprestarPara(professor: OpcaoEmprestimo, equipamento: OpcaoEmprestimo, onSucesso: () -> Unit) {
+        if (_state.value.salvando) return
+        val equipamentoId = equipamento.id.toLongOrNull()
+        if (equipamentoId == null) {
+            _state.value = _state.value.copy(aviso = "Equipamento inválido.")
+            return
+        }
+        viewModelScope.launch {
+            _state.value = _state.value.copy(salvando = true)
+            runCatching {
+                check(gestao.usuarioEGestao()) { "Esta conta não tem permissão de Gestão." }
+                emprestimos.retirarPara(equipamentoId, professor.id)
+            }.onSuccess {
+                _state.value = _state.value.copy(
+                    salvando = false,
+                    aviso = "Empréstimo registrado para ${professor.titulo}."
+                )
+                onSucesso()
+                carregar()
+            }.onFailure { erro ->
+                if (erro is CancellationException) throw erro
+                _state.value = _state.value.copy(salvando = false, aviso = mensagemEmprestimos(erro))
+                // O equipamento pode ter sido pego por outra pessoa: atualiza a lista de livres.
+                carregar(silencioso = true)
+            }
+        }
+    }
+
+    fun consumirAviso() {
+        _state.value = _state.value.copy(aviso = null)
     }
 
     /**
@@ -446,6 +525,31 @@ class GestaoEmprestimosViewModel(
                 resumo = calcularResumoEmprestimos(itens),
                 professoresIndisponiveis = us == null,
                 equipamentosIndisponiveis = eq == null,
+                professoresAtivos = us.orEmpty()
+                    .filter { u ->
+                        u.ativo && u.perfis.any {
+                            val nome = normalizarTexto(it.perfil.nome)
+                            nome.startsWith("professor") || nome == "paeet"
+                        }
+                    }
+                    .sortedBy { normalizarTexto(it.nome) }
+                    .map { u ->
+                        OpcaoEmprestimo(
+                            id = u.id,
+                            titulo = u.nome,
+                            apoio = u.perfis.joinToString(" · ") { it.perfil.nome }
+                        )
+                    },
+                equipamentosLivres = eq.orEmpty()
+                    .filter { it.status == "Disponível" }
+                    .sortedBy { normalizarTexto("${it.marca} ${it.modelo}") }
+                    .map {
+                        OpcaoEmprestimo(
+                            id = it.id.toString(),
+                            titulo = "${it.marca} ${it.modelo}".trim(),
+                            apoio = "${it.tipo} · etiqueta ${it.etiqueta}"
+                        )
+                    },
                 atualizadoEm = LocalTime.now()
                     .format(DateTimeFormatter.ofPattern("HH:mm"))
             )

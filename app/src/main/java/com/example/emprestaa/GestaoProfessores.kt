@@ -25,7 +25,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -136,6 +138,7 @@ fun GestaoProfessores(
     var filtro by rememberSaveable { mutableStateOf("Todos") }
     var editandoId by rememberSaveable { mutableStateOf<String?>(null) }
     var desativarId by rememberSaveable { mutableStateOf<String?>(null) }
+    var criando by rememberSaveable { mutableStateOf(false) }
     val paleta = rememberPaleta()
 
     val editando = editandoId?.let { id -> estado.itens.firstOrNull { it.id == id } }
@@ -146,6 +149,17 @@ fun GestaoProfessores(
             erro = estado.erroSalvar,
             onSalvar = { nome -> viewModel.renomear(editando, nome) { editandoId = null } },
             onCancelar = { editandoId = null; viewModel.limparErroSalvar() }
+        )
+    }
+
+    if (criando) {
+        NovoProfessorDialog(
+            salvando = estado.salvando,
+            erro = estado.erroSalvar,
+            onCriar = { nome, email, senha, perfil ->
+                viewModel.criar(nome, email, senha, perfil) { criando = false }
+            },
+            onCancelar = { criando = false; viewModel.limparErroSalvar() }
         )
     }
 
@@ -175,6 +189,13 @@ fun GestaoProfessores(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = { BarraGestao(selecionada = "professores", onIr = onIr) },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = { viewModel.limparErroSalvar(); criando = true },
+                icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                text = { Text("Novo professor") }
+            )
+        },
         topBar = {
             TopAppBar(
                 title = {
@@ -240,7 +261,7 @@ fun GestaoProfessores(
                         }
                         LazyColumn(
                             Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             item {
