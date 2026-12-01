@@ -114,6 +114,10 @@ data class Problema(val id: String, val codigo: String, val descricao: String, v
 @Serializable
 data class BancoLocal(val equipamentos: List<Equipamento>, val emprestimos: List<Emprestimo>, val problemas: List<Problema>)
 
+// Empréstimo "com você agora": aberto e cujo equipamento não foi mandado para Manutenção (defeito informado).
+private fun emprestimoAtivoVisivel(em: Emprestimo, equipamentos: List<Equipamento>): Boolean =
+    em.devolucao == null && em.codigos.none { c -> equipamentos.any { it.codigo == c && it.status == "Manutenção" } }
+
 private fun formatarData(iso: String): String = runCatching {
     java.time.OffsetDateTime.parse(iso).atZoneSameInstant(java.time.ZoneId.systemDefault())
         .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
@@ -548,7 +552,7 @@ private fun EmprestaApp(modoVisual: String, nomeProfessor: String, onModoVisual:
                     when (aba) {
                         "Início" -> Inicio(banco, nomeProfessor, onIr = { aba = it }, onEscanear = { scannerVisible = true }, onDevolver = { devolverEm = it }, onDevolverTodos = { confirmarDevolverTodos = true }, onProblema = { c -> problemaCodigo = c; problemaDescricao = ""; mostrarProblema = true }, carregando = equipamentosState.items.isEmpty())
                         "Pedir" -> Emprestar(onEscanear = { scannerVisible = true }, onBuscarCodigo = { codigoEscaneado = it },
-                            ativos = banco.emprestimos.filter { it.devolucao == null }, equipamentos = banco.equipamentos,
+                            ativos = banco.emprestimos.filter { emprestimoAtivoVisivel(it, banco.equipamentos) }, equipamentos = banco.equipamentos,
                             onDevolver = { devolverEm = it }, onDevolverTodos = { confirmarDevolverTodos = true }, onProblemaEquipamento = { c -> problemaCodigo = c; problemaDescricao = ""; mostrarProblema = true })
                         "Atividade" -> Column {
                             if (loanState.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -576,14 +580,21 @@ private fun EmprestaApp(modoVisual: String, nomeProfessor: String, onModoVisual:
             val equipamento = banco.equipamentos.first { it.codigo.equals(codigo, true) }
             val userId = prefs.getString("supabase_user_id", null)
             if (userId == null || equipamento.id.toLongOrNull() == null) mensagem = "A sessão ou identificação do equipamento não está disponível."
-            else defectViewModel.registrar(DefeitoInsert(equipamento.id.toLong(), userId, "Outros", problemaDescricao.trim())) {
-                mostrarProblema = false; problemaCodigo = ""; problemaDescricao = ""; mensagem = "Defeito registrado no Supabase."
+            else defectViewModel.registrar(DefeitoInsert(equipamento.id.toLong(), userId, "Outros", problemaDescricao.trim()), onError = { erro ->
+                mensagem = "Não foi possível informar o problema. $erro"
+            }) {
+                mostrarProblema = false; problemaCodigo = ""; problemaDescricao = ""; mensagem = "Problema informado com sucesso."
+                // Some na hora de "Com você agora": marca o equipamento como em Manutenção localmente (o banco faz o mesmo).
+                banco = banco.copy(equipamentos = banco.equipamentos.map { if (it.id == equipamento.id) it.copy(status = "Manutenção") else it })
+                // Depois recarrega do banco, sem esperar os 10 s.
+                equipmentViewModel.carregar(silencioso = true)
+                if (userId.isNotBlank()) loanViewModel.carregar(userId, silencioso = true)
             }
         }
     }) { Text("Registrar") } }, dismissButton = { TextButton(onClick = { mostrarProblema = false }) { Text("Cancelar") } })
 
     if (confirmarDevolverTodos) {
-        val ativosAgora = banco.emprestimos.filter { it.devolucao == null }
+        val ativosAgora = banco.emprestimos.filter { emprestimoAtivoVisivel(it, banco.equipamentos) }
         AlertDialog(
             onDismissRequest = { confirmarDevolverTodos = false },
             title = { Text("Devolver todos?") },
@@ -632,7 +643,7 @@ private fun EmprestaApp(modoVisual: String, nomeProfessor: String, onModoVisual:
 
     codigoEscaneado?.let { codigo ->
         val equipamento = EquipmentCodeLookup.find(banco.equipamentos, codigo)
-        val meuEmprestimo = equipamento?.let { eq -> banco.emprestimos.firstOrNull { it.devolucao == null && eq.codigo in it.codigos } }
+        val meuEmprestimo = equipamento?.let { eq -> banco.emprestimos.firstOrNull { emprestimoAtivoVisivel(it, banco.equipamentos) && eq.codigo in it.codigos } }
         DetalhesEquipamentoDialog(
             codigoLido = codigo,
             equipamento = equipamento,
@@ -694,7 +705,7 @@ private fun Inicio(banco: BancoLocal, nomeProfessor: String, onIr: (String) -> U
             Text("Seus empréstimos", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             TextButton(onClick = { onIr("Atividade") }) { Text("Ver atividade") }
         } }
-        val ativos = banco.emprestimos.filter { it.devolucao == null }
+        val ativos = banco.emprestimos.filter { emprestimoAtivoVisivel(it, banco.equipamentos) }
         if (ativos.isEmpty() && carregando) item { Text("Carregando seus empréstimos…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         else if (ativos.isEmpty()) item { EmptyCard("Tudo em dia", if (nomeProfessor.isBlank()) "Solicite equipamentos quando precisar." else "Você não tem equipamento emprestado no momento.", Icons.Default.Inbox) }
         if (ativos.size > 1) item { OutlinedButton(onClick = onDevolverTodos, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Devolver todos (${ativos.size})") } }
@@ -807,7 +818,7 @@ private fun Inventario(banco: BancoLocal, pesquisa: String, onPesquisa: (String)
 private fun Historico(banco: BancoLocal, pesquisa: String, onPesquisa: (String) -> Unit, filtro: String, onFiltro: (String) -> Unit, nomeProfessor: String, onDevolver: (Emprestimo, String) -> Unit) {
     val lista = banco.emprestimos.filter { em ->
         val nomesItens = em.codigos.mapNotNull { codigo -> banco.equipamentos.firstOrNull { it.codigo == codigo }?.nome }.joinToString(" ")
-        "${em.codigos.joinToString()} $nomesItens".contains(pesquisa, true) && when (filtro) { "Em aberto" -> em.devolucao == null; "Concluídos" -> em.devolucao != null; else -> true }
+        "${em.codigos.joinToString()} $nomesItens".contains(pesquisa, true) && when (filtro) { "Em aberto" -> emprestimoAtivoVisivel(em, banco.equipamentos); "Concluídos" -> em.devolucao != null; else -> true }
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { TituloSecao("Minhas atividades", "Acompanhe pedidos, itens emprestados e devoluções.") }
@@ -817,14 +828,14 @@ private fun Historico(banco: BancoLocal, pesquisa: String, onPesquisa: (String) 
         items(lista, key = { it.id }) { em ->
             var codigoParaConfirmar by remember(em.id) { mutableStateOf<String?>(null) }
             Card(Modifier.fillMaxWidth(), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shape = RoundedCornerShape(16.dp)) { Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) { Text("Empréstimo #${em.id}", fontWeight = FontWeight.Bold); Text("${em.inicio}  •  ${em.codigos.size} item(ns)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }; StatusPill(if (em.devolucao == null) "Em aberto" else "Concluído") }
+                Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) { Text("Empréstimo #${em.id}", fontWeight = FontWeight.Bold); Text("${em.inicio}  •  ${em.codigos.size} item(ns)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }; StatusPill(if (em.devolucao != null) "Concluído" else if (emprestimoAtivoVisivel(em, banco.equipamentos)) "Em aberto" else "Manutenção") }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 em.codigos.forEach { codigo ->
                     val item = banco.equipamentos.firstOrNull { it.codigo == codigo }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(10.dp)) { Icon(Icons.Default.Devices, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.padding(7.dp).size(18.dp)) }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) { Text(item?.nome ?: "Equipamento", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium); Text(codigo, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                        if (codigo in em.devolvidos) StatusPill("Devolvido") else TextButton(onClick = { codigoParaConfirmar = codigo }, enabled = em.devolucao == null) { Text("Devolver") }
+                        if (codigo in em.devolvidos) StatusPill("Devolvido") else if (em.devolucao == null && item?.status == "Manutenção") StatusPill("Manutenção") else TextButton(onClick = { codigoParaConfirmar = codigo }, enabled = em.devolucao == null) { Text("Devolver") }
                     }
                 }
                 if (em.devolucao != null) Text("Devolvido em ${em.devolucao} por ${em.devolvidoPor ?: "você"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

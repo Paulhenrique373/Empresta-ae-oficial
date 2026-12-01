@@ -82,12 +82,21 @@ class DefectViewModel(private val repository: DefeitoRepository = DefeitoReposit
             .onSuccess { _state.value = DefectUiState(rows = it) }
             .onFailure { _state.value = anterior.copy(loading = false, error = traduzirErro(it)) }
     }
-    fun registrar(row: DefeitoInsert, onDone: () -> Unit) = viewModelScope.launch {
+    fun registrar(row: DefeitoInsert, onError: (String) -> Unit = {}, onDone: () -> Unit) = viewModelScope.launch {
         val anterior = _state.value
         _state.value = anterior.copy(loading = true, error = null, success = null)
-        runCatching { repository.registrar(row); repository.listar() }
-            .onSuccess { _state.value = DefectUiState(rows = it, success = "Defeito registrado no sistema."); onDone() }
-            .onFailure { _state.value = anterior.copy(loading = false, error = traduzirErro(it)) }
+        // 1) Grava o defeito. Se falhar aqui, de fato não foi registrado.
+        val gravou = runCatching { repository.registrar(row) }
+        if (gravou.isFailure) {
+            val msg = traduzirErro(gravou.exceptionOrNull()!!)
+            _state.value = anterior.copy(loading = false, error = null)
+            onError(msg)
+            return@launch
+        }
+        // 2) Já foi registrado: avisa a tela e só depois tenta atualizar a lista (se falhar, o ciclo de 10 s corrige).
+        _state.value = _state.value.copy(loading = false, error = null, success = "Problema informado com sucesso.")
+        onDone()
+        runCatching { repository.listar() }.onSuccess { _state.value = DefectUiState(rows = it, success = "Problema informado com sucesso.") }
     }
 }
 
