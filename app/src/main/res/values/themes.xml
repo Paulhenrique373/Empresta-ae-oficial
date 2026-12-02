@@ -6,4 +6,12 @@
         <item name="android:colorAccent">@color/brand_blue_bright</item>
         <item name="android:windowBackground">@color/window_background_light</item>
     </style>
+
+    <!-- Tema da Splash Screen nativa (logo do notebook sobre azul-marinho antes da frase). -->
+    <style name="Theme.EmprestaAe.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_navy_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_empresta_foreground</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/ic_empresta_bg</item>
+        <item name="postSplashScreenTheme">@style/Theme.EmprestaAe</item>
+    </style>
 </resources>

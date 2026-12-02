@@ -8,6 +8,7 @@
     <color name="window_background_light">#FFF6F8FC</color>
     <color name="window_background_dark">#FF101828</color>
     <color name="ic_empresta_bg">#FF172B70</color>
+    <color name="splash_navy_bg">#FF07182B</color>
     <color name="status_available">#FF16835D</color>
     <color name="status_pending">#FFB86A12</color>
     <color name="status_error">#FFC53D4B</color>
