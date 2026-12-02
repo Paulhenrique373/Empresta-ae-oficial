@@ -669,6 +669,12 @@ private fun EmprestaApp(modoVisual: String, nomeProfessor: String, onModoVisual:
     var devolverEm by remember { mutableStateOf<Emprestimo?>(null) }
     var confirmarDevolverTodos by rememberSaveable { mutableStateOf(false) }
     var problemaDescricao by remember { mutableStateOf("") }
+    // ETAPA 2: tutorial do professor. Abre sozinho enquanto este usuário ainda não concluiu (nem pulou) o tutorial.
+    val alvosTutorial = rememberTutorialAlvos()
+    var tutorialAberto by rememberSaveable(userId) {
+        mutableStateOf(userId.isNotBlank() && !TutorialStorage.jaConcluido(prefs, TutorialStorage.PROFESSOR, userId))
+    }
+    var tutorialAlvoAtual by remember { mutableStateOf<String?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     // ETAPA 6B: com "Avisos ficam na tela" ligado, o aviso só some quando o professor toca em Fechar.
     LaunchedEffect(mensagem) {
@@ -796,71 +802,73 @@ private fun EmprestaApp(modoVisual: String, nomeProfessor: String, onModoVisual:
         }
         // A barra superior é escura nos dois temas: ícones claros na barra de status.
         EmprestaSystemBars(iconesClarosNaStatusBar = true)
-        Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }, topBar = {
-        TopAppBar(title = { EmprestaTopBarTitle("Empresta Aê", if (nomeProfessor.isBlank()) "Professor" else nomeProfessor) }, navigationIcon = {
-            if (aba == "Configurações") IconButton(onClick = { aba = abaAnterior }) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
-            }
-        }, actions = {
-            if (aba == "Configurações") {
-                Box {
-                    IconButton(onClick = { menuAberto = true }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = "Mais opções")
+        CompositionLocalProvider(LocalTutorialAlvos provides alvosTutorial, LocalTutorialAlvoAtual provides tutorialAlvoAtual) {
+            Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }, topBar = {
+                TopAppBar(title = { EmprestaTopBarTitle("Empresta Aê", if (nomeProfessor.isBlank()) "Professor" else nomeProfessor) }, navigationIcon = {
+                    if (aba == "Configurações") IconButton(onClick = { aba = abaAnterior }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
                     }
-                    DropdownMenu(expanded = menuAberto, onDismissRequest = { menuAberto = false }) {
-                        DropdownMenuItem(text = { Text("Ajuda") }, onClick = { menuAberto = false; mostrarAjuda = true })
-                        DropdownMenuItem(text = { Text("Suporte técnico") }, onClick = { menuAberto = false; mostrarSuporte = true })
-                    }
-                }
-            } else {
-                IconButton(onClick = { abaAnterior = aba; aba = "Configurações"; pesquisa = "" }) {
-                    Icon(Icons.Default.Settings, contentDescription = "Configurações")
-                }
-            }
-        }, colors = emprestaTopBarColors())
-    }, bottomBar = {
-        NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 3.dp, windowInsets = NavigationBarDefaults.windowInsets) {
-            listOf("Início" to "Início", "Pedir" to "Pedir", "Atividade" to "Atividade").forEach { (rótulo, destino) ->
-                val icon = when (destino) { "Início" -> Icons.Default.Home; "Pedir" -> Icons.Default.QrCode2; else -> Icons.AutoMirrored.Filled.Assignment }
-                NavigationBarItem(selected = aba == destino, onClick = { aba = destino; pesquisa = "" }, icon = { Icon(icon, contentDescription = null) }, label = { Text(rótulo, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColor = MaterialTheme.colorScheme.primary, indicatorColor = MaterialTheme.colorScheme.primaryContainer, unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant, unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant))
-            }
-        }
-    }) { padding ->
-        BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
-            Column(Modifier.widthIn(max = 760.dp).fillMaxHeight().align(Alignment.TopCenter)) {
-                if (aba == "Configurações") Mais(
-                    modoVisual = modoVisual,
-                    onModoVisual = onModoVisual,
-                    acessibilidade = acessibilidade,
-                    onAcessibilidade = onAcessibilidade,
-                    onSair = onSair
-                ) else PullToRefreshBox(isRefreshing = puxando, onRefresh = { atualizarPuxando() }, modifier = Modifier.fillMaxSize()) {
-                    HorizontalPager(
-                        state = pagerState,
-                        beyondViewportPageCount = 1,
-                        modifier = Modifier.fillMaxSize()
-                    ) { page ->
-                        when (abasPrincipais[page]) {
-                            "Início" -> Inicio(banco, nomeProfessor, onIr = { aba = it }, onEscanear = { scannerVisible = true }, onDevolver = { devolverEm = it }, onDevolverTodos = { confirmarDevolverTodos = true }, onProblema = { c -> problemaCodigo = c; problemaCodigoFixo = c.isNotBlank(); problemaDescricao = ""; mostrarProblema = true }, carregando = equipamentosState.items.isEmpty())
-                            "Pedir" -> Emprestar(onEscanear = { scannerVisible = true }, onBuscarCodigo = { codigoEscaneado = it },
-                                ativos = banco.emprestimos.filter { emprestimoAtivoVisivel(it, banco.equipamentos) }, equipamentos = banco.equipamentos,
-                                onDevolver = { devolverEm = it }, onDevolverTodos = { confirmarDevolverTodos = true }, onProblemaEquipamento = { c -> problemaCodigo = c; problemaCodigoFixo = c.isNotBlank(); problemaDescricao = ""; mostrarProblema = true })
-                            "Atividade" -> Column(Modifier.fillMaxSize()) {
-                                if (loanState.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-                                loanState.error?.let { Text("Falha ao consultar histórico: $it", color = MaterialTheme.colorScheme.error) }
-                                Historico(banco, pesquisa, { pesquisa = it }, filtroAtividade, { filtroAtividade = it }, nomeProfessor, onDevolver = { em, _ ->
-                                    val id = em.id.toLongOrNull()
-                                    if (id == null || userId.isBlank()) mensagem = "Empréstimo ou sessão inválidos."
-                                    else loanViewModel.devolver(id, userId)
-                                })
+                }, actions = {
+                    if (aba == "Configurações") {
+                        Box {
+                            IconButton(onClick = { menuAberto = true }, modifier = Modifier.alvoTutorial(TutorialProfessorAlvos.TOPO_MAIS)) {
+                                Icon(Icons.Default.MoreVert, contentDescription = "Mais opções")
                             }
-                            else -> Unit
+                            DropdownMenu(expanded = menuAberto, onDismissRequest = { menuAberto = false }) {
+                                DropdownMenuItem(text = { Text("Ajuda") }, onClick = { menuAberto = false; mostrarAjuda = true })
+                                DropdownMenuItem(text = { Text("Suporte técnico") }, onClick = { menuAberto = false; mostrarSuporte = true })
+                            }
+                        }
+                    } else {
+                        IconButton(onClick = { abaAnterior = aba; aba = "Configurações"; pesquisa = "" }, modifier = Modifier.alvoTutorial(TutorialProfessorAlvos.TOPO_CONFIG)) {
+                            Icon(Icons.Default.Settings, contentDescription = "Configurações")
+                        }
+                    }
+                }, colors = emprestaTopBarColors())
+            }, bottomBar = {
+                NavigationBar(modifier = Modifier.alvoTutorial(TutorialProfessorAlvos.NAV_BARRA), containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 3.dp, windowInsets = NavigationBarDefaults.windowInsets) {
+                    listOf("Início" to "Início", "Pedir" to "Pedir", "Atividade" to "Atividade").forEach { (rótulo, destino) ->
+                        val icon = when (destino) { "Início" -> Icons.Default.Home; "Pedir" -> Icons.Default.QrCode2; else -> Icons.AutoMirrored.Filled.Assignment }
+                        NavigationBarItem(selected = aba == destino, onClick = { aba = destino; pesquisa = "" }, modifier = Modifier.alvoTutorial(if (destino == "Pedir") TutorialProfessorAlvos.NAV_PEDIR else null), icon = { Icon(icon, contentDescription = null) }, label = { Text(rótulo, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColor = MaterialTheme.colorScheme.primary, indicatorColor = MaterialTheme.colorScheme.primaryContainer, unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant, unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant))
+                    }
+                }
+            }) { padding ->
+                BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
+                    Column(Modifier.widthIn(max = 760.dp).fillMaxHeight().align(Alignment.TopCenter)) {
+                        if (aba == "Configurações") Mais(
+                            modoVisual = modoVisual,
+                            onModoVisual = onModoVisual,
+                            acessibilidade = acessibilidade,
+                            onAcessibilidade = onAcessibilidade,
+                            onSair = onSair
+                        ) else PullToRefreshBox(isRefreshing = puxando, onRefresh = { atualizarPuxando() }, modifier = Modifier.fillMaxSize()) {
+                            HorizontalPager(
+                                state = pagerState,
+                                beyondViewportPageCount = 1,
+                                modifier = Modifier.fillMaxSize()
+                            ) { page ->
+                                when (abasPrincipais[page]) {
+                                    "Início" -> Inicio(banco, nomeProfessor, onIr = { aba = it }, onEscanear = { scannerVisible = true }, onDevolver = { devolverEm = it }, onDevolverTodos = { confirmarDevolverTodos = true }, onProblema = { c -> problemaCodigo = c; problemaCodigoFixo = c.isNotBlank(); problemaDescricao = ""; mostrarProblema = true }, carregando = equipamentosState.items.isEmpty())
+                                    "Pedir" -> Emprestar(onEscanear = { scannerVisible = true }, onBuscarCodigo = { codigoEscaneado = it },
+                                        ativos = banco.emprestimos.filter { emprestimoAtivoVisivel(it, banco.equipamentos) }, equipamentos = banco.equipamentos,
+                                        onDevolver = { devolverEm = it }, onDevolverTodos = { confirmarDevolverTodos = true }, onProblemaEquipamento = { c -> problemaCodigo = c; problemaCodigoFixo = c.isNotBlank(); problemaDescricao = ""; mostrarProblema = true })
+                                    "Atividade" -> Column(Modifier.fillMaxSize()) {
+                                        if (loanState.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                                        loanState.error?.let { Text("Falha ao consultar histórico: $it", color = MaterialTheme.colorScheme.error) }
+                                        Historico(banco, pesquisa, { pesquisa = it }, filtroAtividade, { filtroAtividade = it }, nomeProfessor, onDevolver = { em, _ ->
+                                            val id = em.id.toLongOrNull()
+                                            if (id == null || userId.isBlank()) mensagem = "Empréstimo ou sessão inválidos."
+                                            else loanViewModel.devolver(id, userId)
+                                        })
+                                    }
+                                    else -> Unit
+                                }
+                            }
                         }
                     }
                 }
             }
         }
-    }
     }
 
     if (mostrarProblema) DialogoProblema(
@@ -969,6 +977,29 @@ private fun EmprestaApp(modoVisual: String, nomeProfessor: String, onModoVisual:
         )
     }
 
+    // ETAPA 2: tutorial interativo do professor, por cima de tudo. Não abre a câmera nem faz empréstimos reais.
+    if (tutorialAberto) {
+        TutorialProfessorHost(
+            alvos = alvosTutorial,
+            temEmprestimoAtivo = banco.emprestimos.any { emprestimoAtivoVisivel(it, banco.equipamentos) },
+            temHistorico = banco.emprestimos.isNotEmpty(),
+            temProblemas = banco.problemas.isNotEmpty(),
+            onIrParaAba = { destino ->
+                if (destino != aba) {
+                    if (destino == "Configurações" && aba != "Configurações") abaAnterior = aba
+                    aba = destino
+                    pesquisa = ""
+                }
+            },
+            onAlvoAtual = { tutorialAlvoAtual = it },
+            onFinalizar = {
+                TutorialStorage.marcarConcluido(prefs, TutorialStorage.PROFESSOR, userId)
+                tutorialAberto = false
+                tutorialAlvoAtual = null
+                if (aba != "Início") aba = "Início"
+            }
+        )
+    }
 }
 
 @Composable
@@ -978,7 +1009,9 @@ private fun Inicio(banco: BancoLocal, nomeProfessor: String, onIr: (String) -> U
     val tablets = banco.equipamentos.count { it.tipo.contains("tablet", ignoreCase = true) }
     val paleta = rememberPaletaProfessor()
     val alto = LocalAltoContraste.current
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val estadoLista = androidx.compose.foundation.lazy.rememberLazyListState()
+    RolarParaAlvoDoTutorial(estadoLista, TutorialProfessorRolagem.INICIO)
+    LazyColumn(Modifier.fillMaxSize(), state = estadoLista, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(emprestaHeroBrush())) {
                 if (!alto) Canvas(Modifier.matchParentSize()) {
@@ -1010,24 +1043,24 @@ private fun Inicio(banco: BancoLocal, nomeProfessor: String, onIr: (String) -> U
                             }
                         }
                     }
-                    Text(if (nomeProfessor.isBlank()) "Olá, professor(a)!" else "Olá, ${nomeProfessor.substringBefore(' ')}!", color = EmprestaOnHero, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+                    Text(if (nomeProfessor.isBlank()) "Olá, professor(a)!" else "Olá, ${nomeProfessor.substringBefore(' ')}!", color = EmprestaOnHero, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth().alvoTutorial(TutorialProfessorAlvos.INICIO_SAUDACAO).semantics { heading() })
                     Text("Acompanhe os equipamentos da escola e gerencie seus empréstimos em um só lugar.", color = EmprestaOnHero.copy(alpha = if (alto) 1f else .88f), style = MaterialTheme.typography.bodyMedium)
                     Button(
                         onClick = onEscanear,
                         shape = RoundedCornerShape(15.dp),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).alvoTutorial(TutorialProfessorAlvos.INICIO_ESCANEAR),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary, contentColor = MaterialTheme.colorScheme.onSecondary)
                     ) { Icon(Icons.Default.QrCode2, contentDescription = null); Spacer(Modifier.width(8.dp)); Text("Escanear e pedir equipamento", fontWeight = FontWeight.Bold, fontSize = 15.sp) }
                 }
             }
         }
         item { EmprestaSectionHeader("Equipamentos da escola") }
-        item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        item { Row(Modifier.alvoTutorial(TutorialProfessorAlvos.INICIO_CARDS), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ResumoCard("Notebooks", if (carregando) "–" else notebooks.toString(), MaterialTheme.colorScheme.primary, Icons.Default.Laptop, Modifier.weight(1f))
             ResumoCard("Tablets", if (carregando) "–" else tablets.toString(), MaterialTheme.colorScheme.primary, Icons.Default.TabletAndroid, Modifier.weight(1f))
             ResumoCard("Livres", if (carregando) "–" else disponiveis.toString(), paleta.verde, Icons.Default.CheckCircle, Modifier.weight(1f))
         } }
-        item { Row(verticalAlignment = Alignment.CenterVertically) {
+        item { Row(Modifier.alvoTutorial(TutorialProfessorAlvos.INICIO_EMPRESTIMOS), verticalAlignment = Alignment.CenterVertically) {
             EmprestaSectionHeader("Seus empréstimos", Modifier.weight(1f))
             TextButton(onClick = { onIr("Atividade") }) { Text("Ver atividade") }
         } }
@@ -1035,7 +1068,7 @@ private fun Inicio(banco: BancoLocal, nomeProfessor: String, onIr: (String) -> U
         if (ativos.isEmpty() && carregando) item { Text("Carregando seus empréstimos…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         else if (ativos.isEmpty()) item { EmptyCard("Tudo em dia", if (nomeProfessor.isBlank()) "Solicite equipamentos quando precisar." else "Você não tem equipamento emprestado no momento.", Icons.Default.Inbox) }
         if (ativos.size > 1) item { OutlinedButton(onClick = onDevolverTodos, shape = EmprestaButtonShape, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Devolver todos (${ativos.size})") } }
-        items(ativos.take(4), key = { it.id }) { AtivoCard(it, banco.equipamentos, onDevolver, onProblema) }
+        items(ativos.take(4), key = { it.id }) { AtivoCard(it, banco.equipamentos, onDevolver, onProblema, idAlvo = if (it.id == ativos.first().id) TutorialProfessorAlvos.INICIO_ATIVO else null) }
         item { EmprestaSectionHeader("Acesso rápido") }
         item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedButton(onClick = { onIr("Atividade") }, shape = EmprestaButtonShape, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) { Icon(Icons.AutoMirrored.Filled.Assignment, null); Spacer(Modifier.width(7.dp)); Text("Minhas atividades") }
@@ -1230,18 +1263,20 @@ private fun DialogoProblema(
 @Composable
 private fun Emprestar(onEscanear: () -> Unit, onBuscarCodigo: (String) -> Unit, ativos: List<Emprestimo>, equipamentos: List<Equipamento>, onDevolver: (Emprestimo) -> Unit, onDevolverTodos: () -> Unit, onProblemaEquipamento: (String) -> Unit) {
     var codigoManual by remember { mutableStateOf("") }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    val estadoLista = androidx.compose.foundation.lazy.rememberLazyListState()
+    RolarParaAlvoDoTutorial(estadoLista, TutorialProfessorRolagem.PEDIR)
+    LazyColumn(Modifier.fillMaxSize(), state = estadoLista, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { TituloSecao("Pedir equipamento", "Escaneie o QR Code ou o código de barras do equipamento que você vai usar.") }
         item {
             Button(
                 onClick = onEscanear,
                 shape = EmprestaButtonShape,
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary, contentColor = MaterialTheme.colorScheme.onSecondary),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).alvoTutorial(TutorialProfessorAlvos.PEDIR_ESCANEAR)
             ) { Icon(Icons.Default.QrCode2, contentDescription = null); Spacer(Modifier.width(8.dp)); Text("Escanear equipamento", fontWeight = FontWeight.Bold) }
         }
         // Digitar o código fica logo abaixo do botão de escanear.
-        item { EmprestaCard(Modifier.fillMaxWidth()) {
+        item { EmprestaCard(Modifier.fillMaxWidth().alvoTutorial(TutorialProfessorAlvos.PEDIR_MANUAL)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(12.dp)) {
@@ -1258,7 +1293,7 @@ private fun Emprestar(onEscanear: () -> Unit, onBuscarCodigo: (String) -> Unit, 
                 FilledTonalButton(onClick = { onBuscarCodigo(codigoManual.trim()) }, enabled = codigoManual.isNotBlank(), shape = EmprestaButtonShape, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Buscar equipamento") }
             }
         } }
-        item { EmprestaSectionHeader("Com você agora") }
+        item { EmprestaSectionHeader("Com você agora", Modifier.alvoTutorial(TutorialProfessorAlvos.PEDIR_COM_VOCE)) }
         if (ativos.isEmpty()) item { Text("Nenhum equipamento com você no momento.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         // Com 2 ou mais equipamentos, aparece a opção de devolver todos de uma vez.
         if (ativos.size > 1) item { OutlinedButton(onClick = onDevolverTodos, shape = EmprestaButtonShape, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Devolver todos (${ativos.size})") } }
@@ -1323,12 +1358,22 @@ private fun Historico(banco: BancoLocal, pesquisa: String, onPesquisa: (String) 
     var limiteVisivel by rememberSaveable(pesquisa, filtro) { mutableIntStateOf(10) }
     val listaVisivel = lista.take(limiteVisivel)
     val restantes = (lista.size - listaVisivel.size).coerceAtLeast(0)
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { TituloSecao("Minhas atividades", "Acompanhe pedidos, itens emprestados e devoluções.") }
-        item { OutlinedTextField(pesquisa, onPesquisa, Modifier.fillMaxWidth(), shape = EmprestaButtonShape, leadingIcon = { Icon(Icons.Default.Search, null) }, placeholder = { Text("Buscar equipamento") }, singleLine = true) }
-        item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("Todos", "Em aberto", "Concluídos").forEach { estado -> EmprestaFilter(text = estado, selected = filtro == estado, onClick = { onFiltro(estado) }) } } }
+    val estadoLista = androidx.compose.foundation.lazy.rememberLazyListState()
+    RolarParaAlvoDoTutorial(estadoLista, TutorialProfessorRolagem.ATIVIDADE)
+    // Tutorial: o cabeçalho "Problemas informados" fica depois dos cartões, então o índice depende da lista.
+    val alvoTutorialAtual = LocalTutorialAlvoAtual.current
+    LaunchedEffect(alvoTutorialAtual) {
+        if (alvoTutorialAtual == TutorialProfessorAlvos.ATIV_PROBLEMAS && banco.problemas.isNotEmpty()) {
+            val indiceCabecalho = 3 + (if (lista.isEmpty()) 1 else listaVisivel.size) + (if (restantes > 0) 1 else 0)
+            estadoLista.animateScrollToItem(indiceCabecalho)
+        }
+    }
+    LazyColumn(Modifier.fillMaxSize(), state = estadoLista, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { TituloSecao("Minhas atividades", "Acompanhe pedidos, itens emprestados e devoluções.", Modifier.alvoTutorial(TutorialProfessorAlvos.ATIV_TITULO)) }
+        item { OutlinedTextField(pesquisa, onPesquisa, Modifier.fillMaxWidth().alvoTutorial(TutorialProfessorAlvos.ATIV_BUSCA), shape = EmprestaButtonShape, leadingIcon = { Icon(Icons.Default.Search, null) }, placeholder = { Text("Buscar equipamento") }, singleLine = true) }
+        item { Row(Modifier.alvoTutorial(TutorialProfessorAlvos.ATIV_FILTROS), horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("Todos", "Em aberto", "Concluídos").forEach { estado -> EmprestaFilter(text = estado, selected = filtro == estado, onClick = { onFiltro(estado) }) } } }
         if (lista.isEmpty()) item { EmptyActivityCard("Nenhuma atividade ainda", "Seus pedidos e devoluções aparecerão aqui.") }
-        itemsIndexed(listaVisivel, key = { _, em -> em.id }) { _, em ->
+        itemsIndexed(listaVisivel, key = { _, em -> em.id }) { posicao, em ->
             var codigoParaConfirmar by remember(em.id) { mutableStateOf<String?>(null) }
             var detalheAberto by remember(em.id) { mutableStateOf(false) }
             val concluido = em.devolucao != null
@@ -1338,7 +1383,7 @@ private fun Historico(banco: BancoLocal, pesquisa: String, onPesquisa: (String) 
                 ativoVisivel -> paleta.azul
                 else -> paleta.laranja
             }
-            EmprestaCard(Modifier.fillMaxWidth(), onClick = { detalheAberto = true }) {
+            EmprestaCard(Modifier.fillMaxWidth().alvoTutorial(if (posicao == 0) TutorialProfessorAlvos.ATIV_CARD else null), onClick = { detalheAberto = true }) {
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                     Box(Modifier.width(5.dp).fillMaxHeight().background(corFaixa))
                     Column(Modifier.weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -1408,7 +1453,7 @@ private fun Historico(banco: BancoLocal, pesquisa: String, onPesquisa: (String) 
                 }
             }
         }
-        if (banco.problemas.isNotEmpty()) item { EmprestaSectionHeader("Problemas informados (${banco.problemas.size})", Modifier.padding(top = 8.dp)) }
+        if (banco.problemas.isNotEmpty()) item { EmprestaSectionHeader("Problemas informados (${banco.problemas.size})", Modifier.padding(top = 8.dp).alvoTutorial(TutorialProfessorAlvos.ATIV_PROBLEMAS)) }
         // Chave própria ("problema-") para não repetir a chave de um empréstimo com o mesmo número.
         itemsIndexed(banco.problemas, key = { _, p -> "problema-${p.id}" }) { _, p ->
             EmprestaCard(Modifier.fillMaxWidth()) {
@@ -1719,8 +1764,11 @@ private fun Mais(
             dismissButton = { TextButton(onClick = { confirmarSaida = false }) { Text("Cancelar") } }
         )
     }
+    val estadoLista = androidx.compose.foundation.lazy.rememberLazyListState()
+    RolarParaAlvoDoTutorial(estadoLista, TutorialProfessorRolagem.CONFIGURACOES)
     LazyColumn(
         Modifier.fillMaxSize(),
+        state = estadoLista,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -1792,7 +1840,7 @@ private fun Mais(
                     }
                 }
 
-                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                BoxWithConstraints(Modifier.fillMaxWidth().alvoTutorial(TutorialProfessorAlvos.CFG_TEXTO)) {
                     val emUmaLinha = maxWidth >= 320.dp && acessibilidade.tamanhoTexto.fator <= 1.5f
                     if (emUmaLinha) {
                         Row(
@@ -1841,21 +1889,25 @@ private fun Mais(
                     modifier = Modifier.padding(vertical = 4.dp),
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
                 )
-                LinhaChave(
-                    "Contraste alto",
-                    "Deixa textos e bordas mais fortes.",
-                    acessibilidade.altoContraste,
-                    alturaMinima,
-                    Icons.Default.Contrast
-                ) { onAcessibilidade(acessibilidade.copy(altoContraste = it)) }
+                Box(Modifier.fillMaxWidth().alvoTutorial(TutorialProfessorAlvos.CFG_CONTRASTE)) {
+                    LinhaChave(
+                        "Contraste alto",
+                        "Deixa textos e bordas mais fortes.",
+                        acessibilidade.altoContraste,
+                        alturaMinima,
+                        Icons.Default.Contrast
+                    ) { onAcessibilidade(acessibilidade.copy(altoContraste = it)) }
+                }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-                LinhaChave(
-                    "Aumentar áreas de toque",
-                    "Deixa os botões maiores e mais fáceis de tocar.",
-                    acessibilidade.toqueAmpliado,
-                    alturaMinima,
-                    Icons.Default.TouchApp
-                ) { onAcessibilidade(acessibilidade.copy(toqueAmpliado = it)) }
+                Box(Modifier.fillMaxWidth().alvoTutorial(TutorialProfessorAlvos.CFG_TOQUE)) {
+                    LinhaChave(
+                        "Aumentar áreas de toque",
+                        "Deixa os botões maiores e mais fáceis de tocar.",
+                        acessibilidade.toqueAmpliado,
+                        alturaMinima,
+                        Icons.Default.TouchApp
+                    ) { onAcessibilidade(acessibilidade.copy(toqueAmpliado = it)) }
+                }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
                 LinhaChave(
                     "Avisos ficam na tela",
@@ -1871,7 +1923,7 @@ private fun Mais(
         item {
             SecaoConfig("Aparência", "Escolha como prefere ver o aplicativo.", Icons.Default.Palette) {
                 Row(
-                    Modifier.fillMaxWidth(),
+                    Modifier.fillMaxWidth().alvoTutorial(TutorialProfessorAlvos.CFG_TEMA),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     CartaoTemaVisual(
@@ -1958,7 +2010,7 @@ private fun Mais(
             OutlinedButton(
                 onClick = { confirmarSaida = true },
                 shape = EmprestaButtonShape,
-                modifier = Modifier.fillMaxWidth().heightIn(min = alturaMinima),
+                modifier = Modifier.fillMaxWidth().heightIn(min = alturaMinima).alvoTutorial(TutorialProfessorAlvos.CFG_SAIR),
                 border = BorderStroke(1.25.dp, MaterialTheme.colorScheme.error),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
             ) {
@@ -2177,11 +2229,11 @@ private fun EmprestimoCard(em: Emprestimo, equipamentos: List<Equipamento>, onAb
 }
 
 @Composable
-private fun AtivoCard(em: Emprestimo, equipamentos: List<Equipamento>, onDevolver: (Emprestimo) -> Unit, onProblema: (String) -> Unit) {
+private fun AtivoCard(em: Emprestimo, equipamentos: List<Equipamento>, onDevolver: (Emprestimo) -> Unit, onProblema: (String) -> Unit, idAlvo: String? = null) {
     val paleta = rememberPaletaProfessor()
     val codigo = em.codigos.firstOrNull().orEmpty()
     val item = equipamentos.firstOrNull { it.codigo == codigo }
-    EmprestaCard(Modifier.fillMaxWidth()) {
+    EmprestaCard(Modifier.fillMaxWidth().alvoTutorial(idAlvo)) {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
             Box(Modifier.width(5.dp).fillMaxHeight().background(paleta.azul))
             Column(Modifier.weight(1f).padding(15.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -2226,7 +2278,7 @@ private fun StatusPill(status: String) {
 }
 
 @Composable
-private fun TituloSecao(titulo: String, descricao: String) { Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { Text(titulo, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() }); Text(descricao, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+private fun TituloSecao(titulo: String, descricao: String, modifier: Modifier = Modifier) { Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) { Text(titulo, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() }); Text(descricao, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
 
 @Composable
 private fun EmptyCard(titulo: String, detalhe: String, icone: ImageVector = Icons.Default.Inbox) {
