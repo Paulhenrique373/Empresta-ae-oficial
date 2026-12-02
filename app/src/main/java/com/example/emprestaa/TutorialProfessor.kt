@@ -199,11 +199,11 @@ internal fun RolarParaAlvoDoTutorial(estado: LazyListState, destinos: Map<String
 internal data class EtapaTutorialProfessor(val aba: String, val passo: PassoTutorial)
 
 /**
+ * Versão resumida: 10 passos curtos, ligados aos elementos reais.
  * @param temEmprestimoAtivo se o professor tem algum equipamento emprestado (para destacar o cartão real).
- * @param temHistorico se já existe algum empréstimo no histórico.
- * @param temProblemas se o professor já informou algum problema.
- * Quando não existe o elemento real, o passo explica sem destacar um cartão que não está na tela.
+ * @param temHistorico e @param temProblemas não são mais usados nesta versão curta (mantidos para não mexer no MainActivity).
  */
+@Suppress("UNUSED_PARAMETER")
 internal fun etapasTutorialProfessor(
     temEmprestimoAtivo: Boolean,
     temHistorico: Boolean,
@@ -214,7 +214,7 @@ internal fun etapasTutorialProfessor(
         "Início",
         PassoTutorial(
             "Bem-vindo ao Empresta Aê",
-            "O Empresta Aê organiza o empréstimo de notebooks e tablets da escola. Aqui você pede um equipamento, devolve quando terminar e avisa se algo der problema. Vamos conhecer o aplicativo passo a passo.",
+            "Aqui você pede, devolve e acompanha os notebooks e tablets da escola. Veja em poucos passos como usar.",
             Icons.Default.Devices,
             dica = "Você pode tocar em Pular tutorial quando quiser."
         )
@@ -222,8 +222,8 @@ internal fun etapasTutorialProfessor(
     EtapaTutorialProfessor(
         "Início",
         PassoTutorial(
-            "Navegação principal",
-            "A barra de baixo tem três abas: Início, Pedir e Atividade. Toque em uma delas para trocar de tela ou deslize a tela para o lado.",
+            "Menu de baixo",
+            "Use as abas Início, Pedir e Atividade para trocar de tela.",
             Icons.Default.Apps,
             alvo = TutorialProfessorAlvos.NAV_BARRA
         )
@@ -233,49 +233,10 @@ internal fun etapasTutorialProfessor(
     EtapaTutorialProfessor(
         "Início",
         PassoTutorial(
-            "Sua saudação",
-            "No topo do Início aparece o seu nome e, ao lado, quantos equipamentos estão livres agora. É o resumo rápido para começar o dia.",
-            Icons.Default.Home,
-            alvo = TutorialProfessorAlvos.INICIO_SAUDACAO
-        )
-    ),
-    EtapaTutorialProfessor(
-        "Início",
-        PassoTutorial(
-            "Escanear e pedir equipamento",
-            "Este botão abre a câmera para ler o QR Code ou o código de barras do equipamento e pedi-lo emprestado. Neste tutorial a câmera não será aberta.",
-            Icons.Default.QrCode2,
-            alvo = TutorialProfessorAlvos.INICIO_ESCANEAR,
-            dica = "Use quando estiver com o equipamento em mãos."
-        )
-    ),
-    EtapaTutorialProfessor(
-        "Início",
-        PassoTutorial(
-            "Notebooks, Tablets e Livres",
-            "Estes cartões mostram quantos notebooks e tablets a escola tem cadastrados e quantos equipamentos estão livres para pedir agora. Os números se atualizam sozinhos.",
-            Icons.Default.Laptop,
-            alvo = TutorialProfessorAlvos.INICIO_CARDS
-        )
-    ),
-    EtapaTutorialProfessor(
-        "Início",
-        PassoTutorial(
             "Seus empréstimos",
-            "Aqui aparecem os equipamentos que estão com você agora. Quando não há nenhum, o aplicativo mostra \"Tudo em dia\". O botão Ver atividade abre o seu histórico.",
+            "Os equipamentos que estão com você aparecem aqui. Em cada um, toque em Devolver para entregar ou em Informar problema se ele estiver com defeito.",
             Icons.Default.CheckCircle,
-            alvo = TutorialProfessorAlvos.INICIO_EMPRESTIMOS
-        )
-    ),
-    EtapaTutorialProfessor(
-        "Início",
-        PassoTutorial(
-            "Devolver e informar problema",
-            "Cada equipamento emprestado tem dois botões: Devolver, para encerrar o empréstimo, e Informar problema, para avisar que ele está com defeito. Com dois ou mais equipamentos, aparece também Devolver todos.",
-            Icons.Default.ReportProblem,
-            alvo = if (temEmprestimoAtivo) TutorialProfessorAlvos.INICIO_ATIVO else TutorialProfessorAlvos.INICIO_EMPRESTIMOS,
-            dica = if (temEmprestimoAtivo) "Toque em Devolver só depois de entregar o equipamento."
-            else "Você ainda não tem equipamentos emprestados. Os botões aparecem aqui quando tiver."
+            alvo = if (temEmprestimoAtivo) TutorialProfessorAlvos.INICIO_ATIVO else TutorialProfessorAlvos.INICIO_EMPRESTIMOS
         )
     ),
 
@@ -283,56 +244,20 @@ internal fun etapasTutorialProfessor(
     EtapaTutorialProfessor(
         "Pedir",
         PassoTutorial(
-            "A aba Pedir",
-            "A aba Pedir é o lugar para pegar, devolver e informar problemas de equipamentos. O tutorial abriu essa aba para você.",
+            "Pedir com o QR Code",
+            "Na aba Pedir, toque em Escanear equipamento e aponte a câmera para a etiqueta. Depois toque em Pedir emprestado.",
             Icons.Default.QrCode2,
-            alvo = TutorialProfessorAlvos.NAV_PEDIR
+            alvo = TutorialProfessorAlvos.PEDIR_ESCANEAR,
+            dica = "Neste tutorial a câmera não abre."
         )
     ),
     EtapaTutorialProfessor(
         "Pedir",
         PassoTutorial(
-            "Leitor de QR Code",
-            "Toque em Escanear equipamento e aponte a câmera para o QR Code ou código de barras da etiqueta. Se o celular pedir permissão da câmera, toque em permitir. Agora, por ser um tutorial, a câmera não será aberta.",
-            Icons.Default.QrCode2,
-            alvo = TutorialProfessorAlvos.PEDIR_ESCANEAR
-        )
-    ),
-    EtapaTutorialProfessor(
-        "Pedir",
-        PassoTutorial(
-            "Busca pelo código",
-            "Sem câmera ou com a etiqueta ilegível? Digite o código impresso na etiqueta no campo Código do equipamento e toque em Buscar equipamento.",
+            "Sem câmera?",
+            "Digite o código da etiqueta aqui e toque em Buscar equipamento. O resto é igual ao QR Code.",
             Icons.Default.Keyboard,
-            alvo = TutorialProfessorAlvos.PEDIR_MANUAL,
-            dica = "Abre a mesma janela do leitor."
-        )
-    ),
-    EtapaTutorialProfessor(
-        "Pedir",
-        PassoTutorial(
-            "Como pedir emprestado",
-            "Depois de ler ou buscar o código, abre uma janela com o nome, o código, a categoria e a situação do equipamento. Se ele estiver Disponível, toque em Pedir emprestado. Se estiver com outra pessoa ou em manutenção, a janela apenas informa.",
-            Icons.Default.CheckCircle,
-            dica = "Nenhum empréstimo é feito durante o tutorial."
-        )
-    ),
-    EtapaTutorialProfessor(
-        "Pedir",
-        PassoTutorial(
-            "Como devolver",
-            "Em Com você agora ficam os equipamentos que você pegou. Toque em Devolver no cartão do equipamento e confirme. Também dá para escanear o equipamento e escolher Devolver equipamento na janela.",
-            Icons.Default.Refresh,
-            alvo = TutorialProfessorAlvos.PEDIR_COM_VOCE
-        )
-    ),
-    EtapaTutorialProfessor(
-        "Pedir",
-        PassoTutorial(
-            "Como informar um problema",
-            "Se um equipamento estiver com defeito, toque em Informar problema no cartão dele ou escaneie o equipamento e use o botão da janela. Descreva o que aconteceu e registre. Você também encontra essa opção em Ajuda, nos três pontinhos de Configurações.",
-            Icons.Default.ReportProblem,
-            dica = "Nenhum problema é registrado durante o tutorial."
+            alvo = TutorialProfessorAlvos.PEDIR_MANUAL
         )
     ),
 
@@ -341,56 +266,9 @@ internal fun etapasTutorialProfessor(
         "Atividade",
         PassoTutorial(
             "Seu histórico",
-            "Em Atividade fica o histórico dos seus empréstimos, do mais recente para o mais antigo, com data e hora.",
+            "Em Atividade ficam todos os seus empréstimos e os problemas que você informou. Use a busca e os filtros para achar o que precisa.",
             Icons.Default.History,
-            alvo = TutorialProfessorAlvos.ATIV_TITULO
-        )
-    ),
-    EtapaTutorialProfessor(
-        "Atividade",
-        PassoTutorial(
-            "Em aberto e concluídos",
-            "Cada cartão é um empréstimo. A etiqueta mostra se ele está Em aberto (ainda com você) ou Concluído (já devolvido). Toque no cartão para ver os detalhes.",
-            Icons.AutoMirrored.Filled.Assignment,
-            alvo = if (temHistorico) TutorialProfessorAlvos.ATIV_CARD else TutorialProfessorAlvos.ATIV_TITULO,
-            dica = if (temHistorico) null else "Seus empréstimos aparecerão aqui depois do primeiro pedido."
-        )
-    ),
-    EtapaTutorialProfessor(
-        "Atividade",
-        PassoTutorial(
-            "Pesquisa",
-            "Digite o nome ou o código de um equipamento para achar um empréstimo específico.",
-            Icons.Default.Search,
-            alvo = TutorialProfessorAlvos.ATIV_BUSCA
-        )
-    ),
-    EtapaTutorialProfessor(
-        "Atividade",
-        PassoTutorial(
-            "Filtros",
-            "Use Todos, Em aberto ou Concluídos para ver só o que você quer.",
-            Icons.Default.FilterList,
             alvo = TutorialProfessorAlvos.ATIV_FILTROS
-        )
-    ),
-    EtapaTutorialProfessor(
-        "Atividade",
-        PassoTutorial(
-            "Problemas informados",
-            "No fim da aba Atividade ficam os problemas que você informou, com o código do equipamento, a data e a descrição.",
-            Icons.Default.ReportProblem,
-            alvo = if (temProblemas) TutorialProfessorAlvos.ATIV_PROBLEMAS else null,
-            dica = if (temProblemas) null else "Você ainda não informou nenhum problema. Quando informar, ele aparece aqui."
-        )
-    ),
-    EtapaTutorialProfessor(
-        "Atividade",
-        PassoTutorial(
-            "Abrindo as Configurações",
-            "A engrenagem, no canto superior direito de qualquer aba, abre as Configurações. Vamos conhecê-las agora.",
-            Icons.Default.Settings,
-            alvo = TutorialProfessorAlvos.TOPO_CONFIG
         )
     ),
 
@@ -398,8 +276,8 @@ internal fun etapasTutorialProfessor(
     EtapaTutorialProfessor(
         "Configurações",
         PassoTutorial(
-            "Tamanho do texto",
-            "Escolha o tamanho das letras do aplicativo. Se o texto parecer pequeno, aumente aqui. A mudança vale para todas as telas.",
+            "Letras e toques",
+            "Na engrenagem do topo, em Configurações, você aumenta o texto, liga o contraste alto e deixa os botões maiores.",
             Icons.Default.TextFields,
             alvo = TutorialProfessorAlvos.CFG_TEXTO
         )
@@ -407,36 +285,17 @@ internal fun etapasTutorialProfessor(
     EtapaTutorialProfessor(
         "Configurações",
         PassoTutorial(
-            "Contraste alto",
-            "Deixa textos e bordas mais fortes, facilitando a leitura. Funciona com o tema claro e com o escuro.",
-            Icons.Default.Contrast,
-            alvo = TutorialProfessorAlvos.CFG_CONTRASTE
-        )
-    ),
-    EtapaTutorialProfessor(
-        "Configurações",
-        PassoTutorial(
-            "Áreas de toque ampliadas",
-            "Deixa os botões e as opções maiores, mais fáceis de tocar.",
-            Icons.Default.TouchApp,
-            alvo = TutorialProfessorAlvos.CFG_TOQUE
-        )
-    ),
-    EtapaTutorialProfessor(
-        "Configurações",
-        PassoTutorial(
-            "Tema claro e escuro",
-            "Em Aparência, escolha entre o tema Claro e o Escuro. A sua escolha fica salva no aparelho.",
+            "Tema claro ou escuro",
+            "Escolha o visual que for melhor para os seus olhos.",
             Icons.Default.DarkMode,
-            alvo = TutorialProfessorAlvos.CFG_TEMA,
-            dica = "Experimente quando o tutorial terminar: a mudança é na hora."
+            alvo = TutorialProfessorAlvos.CFG_TEMA
         )
     ),
     EtapaTutorialProfessor(
         "Configurações",
         PassoTutorial(
-            "Ajuda e Suporte técnico",
-            "Nos três pontinhos, no canto superior direito de Configurações, ficam a Ajuda (orientações rápidas e Informar problema) e o Suporte técnico.",
+            "Ajuda e atualizar dados",
+            "Nos três pontinhos ficam a Ajuda e o Suporte técnico. Se algo parecer desatualizado, toque em Ajuda e depois em Atualizar dados.",
             Icons.AutoMirrored.Filled.HelpOutline,
             alvo = TutorialProfessorAlvos.TOPO_MAIS
         )
@@ -444,17 +303,8 @@ internal fun etapasTutorialProfessor(
     EtapaTutorialProfessor(
         "Configurações",
         PassoTutorial(
-            "Atualização de dados",
-            "O aplicativo atualiza sozinho enquanto está aberto. Se algo parecer desatualizado, abra os três pontinhos, toque em Ajuda e depois em Atualizar dados. Nas abas Início, Pedir e Atividade, você também pode puxar a tela para baixo.",
-            Icons.Default.Refresh,
-            alvo = TutorialProfessorAlvos.TOPO_MAIS
-        )
-    ),
-    EtapaTutorialProfessor(
-        "Configurações",
-        PassoTutorial(
             "Sair da conta",
-            "Quando terminar em um aparelho que não é seu, toque em Sair da conta. O aplicativo pede uma confirmação antes. O tema e as opções de acessibilidade continuam salvos.",
+            "Quando terminar em um aparelho que não é seu, toque aqui para sair.",
             Icons.AutoMirrored.Filled.Logout,
             alvo = TutorialProfessorAlvos.CFG_SAIR
         )

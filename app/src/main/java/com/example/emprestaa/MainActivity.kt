@@ -346,6 +346,7 @@ private fun TelaLogin(authViewModel: AuthViewModel, onContinuarDemonstracao: (co
     var mensagemLogin by remember { mutableStateOf<String?>(null) }
     var mostrarRecuperacao by remember { mutableStateOf(false) }
     var mostrarAvisoDemo by remember { mutableStateOf(false) }
+    var documentoLegalAberto by remember { mutableStateOf<DocumentoLegal?>(null) }
     val senhaFocus = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val contexto = LocalContext.current
@@ -573,6 +574,7 @@ private fun TelaLogin(authViewModel: AuthViewModel, onContinuarDemonstracao: (co
                         )
                     }
                 }
+                LinksDocumentosLegais(onAbrir = { documentoLegalAberto = it })
                 Text(
                     "Empresta Aê · Controle de equipamentos escolares · Versão ${BuildConfig.VERSION_NAME}",
                     style = MaterialTheme.typography.labelSmall,
@@ -583,6 +585,7 @@ private fun TelaLogin(authViewModel: AuthViewModel, onContinuarDemonstracao: (co
             }
         }
     }
+    documentoLegalAberto?.let { doc -> DialogoDocumentoLegal(documento = doc, onFechar = { documentoLegalAberto = null }) }
     if (mostrarRecuperacao) AlertDialog(onDismissRequest = { mostrarRecuperacao = false }, title = { Text("Recuperar acesso") }, text = { Text("A recuperação de senha ainda não está configurada. Entre em contato com a administração da sua escola para receber ajuda.") }, confirmButton = { TextButton(onClick = { mostrarRecuperacao = false }) { Text("Entendi") } })
 }
 
