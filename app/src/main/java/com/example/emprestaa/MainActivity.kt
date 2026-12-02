@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -93,12 +95,19 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material.icons.filled.Contrast
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.TouchApp
 import com.example.emprestaa.ui.theme.EmprestaAêTheme
 import com.example.emprestaa.ui.theme.BrandNavy
 import com.example.emprestaa.ui.theme.BrandWhite
+import com.example.emprestaa.ui.theme.BrandYellow
+import com.example.emprestaa.ui.theme.DarkBackground
+import com.example.emprestaa.ui.theme.DarkSurface
 import com.example.emprestaa.ui.theme.EmprestaAnimatedDialog
 import com.example.emprestaa.ui.theme.EmprestaButtonShape
 import com.example.emprestaa.ui.theme.EmprestaCard
+import com.example.emprestaa.ui.theme.EmprestaCardShape
 import com.example.emprestaa.ui.theme.EmprestaDialogHeader
 import com.example.emprestaa.ui.theme.EmprestaEntrada
 import com.example.emprestaa.ui.theme.EmprestaOnHero
@@ -768,6 +777,23 @@ private fun EmprestaApp(modoVisual: String, nomeProfessor: String, onModoVisual:
             codigoEscaneado = codigo; scannerVisible = false
         })
     } else {
+        val abasPrincipais = remember { listOf("Início", "Pedir", "Atividade") }
+        val pagerState = rememberPagerState(initialPage = abasPrincipais.indexOf(aba).coerceAtLeast(0)) { abasPrincipais.size }
+        LaunchedEffect(aba) {
+            val destino = abasPrincipais.indexOf(aba)
+            if (destino >= 0 && pagerState.currentPage != destino) {
+                pagerState.animateScrollToPage(destino)
+            }
+        }
+        LaunchedEffect(pagerState.settledPage) {
+            if (aba != "Configurações") {
+                val novaAba = abasPrincipais[pagerState.settledPage]
+                if (aba != novaAba) {
+                    aba = novaAba
+                    pesquisa = ""
+                }
+            }
+        }
         // A barra superior é escura nos dois temas: ícones claros na barra de status.
         EmprestaSystemBars(iconesClarosNaStatusBar = true)
         Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }, topBar = {
@@ -809,21 +835,27 @@ private fun EmprestaApp(modoVisual: String, nomeProfessor: String, onModoVisual:
                     onAcessibilidade = onAcessibilidade,
                     onSair = onSair
                 ) else PullToRefreshBox(isRefreshing = puxando, onRefresh = { atualizarPuxando() }, modifier = Modifier.fillMaxSize()) {
-                    when (aba) {
-                        "Início" -> Inicio(banco, nomeProfessor, onIr = { aba = it }, onEscanear = { scannerVisible = true }, onDevolver = { devolverEm = it }, onDevolverTodos = { confirmarDevolverTodos = true }, onProblema = { c -> problemaCodigo = c; problemaCodigoFixo = c.isNotBlank(); problemaDescricao = ""; mostrarProblema = true }, carregando = equipamentosState.items.isEmpty())
-                        "Pedir" -> Emprestar(onEscanear = { scannerVisible = true }, onBuscarCodigo = { codigoEscaneado = it },
-                            ativos = banco.emprestimos.filter { emprestimoAtivoVisivel(it, banco.equipamentos) }, equipamentos = banco.equipamentos,
-                            onDevolver = { devolverEm = it }, onDevolverTodos = { confirmarDevolverTodos = true }, onProblemaEquipamento = { c -> problemaCodigo = c; problemaCodigoFixo = c.isNotBlank(); problemaDescricao = ""; mostrarProblema = true })
-                        "Atividade" -> Column {
-                            if (loanState.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-                            loanState.error?.let { Text("Falha ao consultar histórico: $it", color = MaterialTheme.colorScheme.error) }
-                            Historico(banco, pesquisa, { pesquisa = it }, filtroAtividade, { filtroAtividade = it }, nomeProfessor, onDevolver = { em, _ ->
-                                val id = em.id.toLongOrNull()
-                                if (id == null || userId.isBlank()) mensagem = "Empréstimo ou sessão inválidos."
-                                else loanViewModel.devolver(id, userId)
-                            })
+                    HorizontalPager(
+                        state = pagerState,
+                        beyondViewportPageCount = 1,
+                        modifier = Modifier.fillMaxSize()
+                    ) { page ->
+                        when (abasPrincipais[page]) {
+                            "Início" -> Inicio(banco, nomeProfessor, onIr = { aba = it }, onEscanear = { scannerVisible = true }, onDevolver = { devolverEm = it }, onDevolverTodos = { confirmarDevolverTodos = true }, onProblema = { c -> problemaCodigo = c; problemaCodigoFixo = c.isNotBlank(); problemaDescricao = ""; mostrarProblema = true }, carregando = equipamentosState.items.isEmpty())
+                            "Pedir" -> Emprestar(onEscanear = { scannerVisible = true }, onBuscarCodigo = { codigoEscaneado = it },
+                                ativos = banco.emprestimos.filter { emprestimoAtivoVisivel(it, banco.equipamentos) }, equipamentos = banco.equipamentos,
+                                onDevolver = { devolverEm = it }, onDevolverTodos = { confirmarDevolverTodos = true }, onProblemaEquipamento = { c -> problemaCodigo = c; problemaCodigoFixo = c.isNotBlank(); problemaDescricao = ""; mostrarProblema = true })
+                            "Atividade" -> Column(Modifier.fillMaxSize()) {
+                                if (loanState.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                                loanState.error?.let { Text("Falha ao consultar histórico: $it", color = MaterialTheme.colorScheme.error) }
+                                Historico(banco, pesquisa, { pesquisa = it }, filtroAtividade, { filtroAtividade = it }, nomeProfessor, onDevolver = { em, _ ->
+                                    val id = em.id.toLongOrNull()
+                                    if (id == null || userId.isBlank()) mensagem = "Empréstimo ou sessão inválidos."
+                                    else loanViewModel.devolver(id, userId)
+                                })
+                            }
+                            else -> Unit
                         }
-                        else -> Unit
                     }
                 }
             }
@@ -1238,12 +1270,15 @@ private fun Historico(banco: BancoLocal, pesquisa: String, onPesquisa: (String) 
         val nomesItens = em.codigos.mapNotNull { codigo -> banco.equipamentos.firstOrNull { it.codigo == codigo }?.nome }.joinToString(" ")
         "${em.codigos.joinToString()} $nomesItens".contains(pesquisa, true) && when (filtro) { "Em aberto" -> emprestimoAtivoVisivel(em, banco.equipamentos); "Concluídos" -> em.devolucao != null; else -> true }
     }
+    var limiteVisivel by rememberSaveable(pesquisa, filtro) { mutableIntStateOf(10) }
+    val listaVisivel = lista.take(limiteVisivel)
+    val restantes = (lista.size - listaVisivel.size).coerceAtLeast(0)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { TituloSecao("Minhas atividades", "Acompanhe pedidos, itens emprestados e devoluções.") }
         item { OutlinedTextField(pesquisa, onPesquisa, Modifier.fillMaxWidth(), shape = EmprestaButtonShape, leadingIcon = { Icon(Icons.Default.Search, null) }, placeholder = { Text("Buscar equipamento") }, singleLine = true) }
         item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("Todos", "Em aberto", "Concluídos").forEach { estado -> EmprestaFilter(text = estado, selected = filtro == estado, onClick = { onFiltro(estado) }) } } }
         if (lista.isEmpty()) item { EmptyActivityCard("Nenhuma atividade ainda", "Seus pedidos e devoluções aparecerão aqui.") }
-        itemsIndexed(lista, key = { _, em -> em.id }) { indice, em ->
+        itemsIndexed(listaVisivel, key = { _, em -> em.id }) { _, em ->
             var codigoParaConfirmar by remember(em.id) { mutableStateOf<String?>(null) }
             var detalheAberto by remember(em.id) { mutableStateOf(false) }
             val concluido = em.devolucao != null
@@ -1253,44 +1288,41 @@ private fun Historico(banco: BancoLocal, pesquisa: String, onPesquisa: (String) 
                 ativoVisivel -> paleta.azul
                 else -> paleta.laranja
             }
-            // Entrada escalonada ao aparecer; ao filtrar, os cartões que saem somem suavemente e os outros deslizam.
-            EmprestaEntrada(indice.coerceAtMost(6), Modifier.animateItem()) {
-                EmprestaCard(Modifier.fillMaxWidth(), onClick = { detalheAberto = true }) {
-                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-                        Box(Modifier.width(5.dp).fillMaxHeight().background(corFaixa))
-                        Column(Modifier.weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text("Empréstimo #${em.id}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                    Text(formatarDataHora(em.inicio), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            EmprestaCard(Modifier.fillMaxWidth(), onClick = { detalheAberto = true }) {
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                    Box(Modifier.width(5.dp).fillMaxHeight().background(corFaixa))
+                    Column(Modifier.weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text("Empréstimo #${em.id}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text(formatarDataHora(em.inicio), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            StatusPill(if (concluido) "Concluído" else if (ativoVisivel) "Em aberto" else "Manutenção")
+                        }
+                        em.codigos.forEach { codigo ->
+                            val item = banco.equipamentos.firstOrNull { it.codigo == codigo }
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(12.dp)) {
+                                    Icon(iconeDoEquipamento(item?.tipo), null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.padding(9.dp).size(22.dp))
                                 }
-                                StatusPill(if (concluido) "Concluído" else if (ativoVisivel) "Em aberto" else "Manutenção")
-                            }
-                            em.codigos.forEach { codigo ->
-                                val item = banco.equipamentos.firstOrNull { it.codigo == codigo }
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(12.dp)) {
-                                        Icon(iconeDoEquipamento(item?.tipo), null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.padding(9.dp).size(22.dp))
-                                    }
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Text(item?.nome ?: "Equipamento", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-                                        Text("Código $codigo", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
-                                    if (codigo in em.devolvidos) Icon(Icons.Default.CheckCircle, contentDescription = "Devolvido", tint = paleta.verde)
-                                    else if (em.devolucao == null && item?.status == "Manutenção") StatusPill("Manutenção")
-                                    else TextButton(onClick = { codigoParaConfirmar = codigo }, enabled = em.devolucao == null) { Text("Devolver", fontWeight = FontWeight.SemiBold) }
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(item?.nome ?: "Equipamento", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                                    Text("Código $codigo", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
+                                if (codigo in em.devolvidos) Icon(Icons.Default.CheckCircle, contentDescription = "Devolvido", tint = paleta.verde)
+                                else if (em.devolucao == null && item?.status == "Manutenção") StatusPill("Manutenção")
+                                else TextButton(onClick = { codigoParaConfirmar = codigo }, enabled = em.devolucao == null) { Text("Devolver", fontWeight = FontWeight.SemiBold) }
                             }
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(
-                                    if (em.devolucao != null) "Devolvido em ${em.devolucao} por ${em.devolvidoPor ?: "você"}" else "Toque para ver os detalhes",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Abrir detalhes do empréstimo ${em.id}", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                            }
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                if (em.devolucao != null) "Devolvido em ${em.devolucao} por ${em.devolvidoPor ?: "você"}" else "Toque para ver os detalhes",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Abrir detalhes do empréstimo ${em.id}", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                         }
                     }
                 }
@@ -1312,19 +1344,31 @@ private fun Historico(banco: BancoLocal, pesquisa: String, onPesquisa: (String) 
                 )
             }
         }
+        if (restantes > 0) {
+            item(key = "ver-mais-atividades") {
+                OutlinedButton(
+                    onClick = { limiteVisivel += 10 },
+                    shape = EmprestaButtonShape,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) {
+                    Text(
+                        "Ver mais ($restantes restantes)",
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
         if (banco.problemas.isNotEmpty()) item { EmprestaSectionHeader("Problemas informados (${banco.problemas.size})", Modifier.padding(top = 8.dp)) }
         // Chave própria ("problema-") para não repetir a chave de um empréstimo com o mesmo número.
-        itemsIndexed(banco.problemas, key = { _, p -> "problema-${p.id}" }) { indice, p ->
-            EmprestaEntrada(indice.coerceAtMost(6), Modifier.animateItem()) {
-                EmprestaCard(Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Surface(color = paleta.laranja.copy(alpha = .14f), shape = RoundedCornerShape(10.dp)) {
-                            Icon(Icons.Default.ReportProblem, null, tint = paleta.laranja, modifier = Modifier.padding(7.dp).size(20.dp))
-                        }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text("${p.codigo} • ${p.data}", fontWeight = FontWeight.SemiBold)
-                            Text(p.descricao, style = MaterialTheme.typography.bodyMedium)
-                        }
+        itemsIndexed(banco.problemas, key = { _, p -> "problema-${p.id}" }) { _, p ->
+            EmprestaCard(Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Surface(color = paleta.laranja.copy(alpha = .14f), shape = RoundedCornerShape(10.dp)) {
+                        Icon(Icons.Default.ReportProblem, null, tint = paleta.laranja, modifier = Modifier.padding(7.dp).size(20.dp))
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("${p.codigo} • ${p.data}", fontWeight = FontWeight.SemiBold)
+                        Text(p.descricao, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
@@ -1536,51 +1580,237 @@ private fun Mais(
             dismissButton = { TextButton(onClick = { confirmarSaida = false }) { Text("Cancelar") } }
         )
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        item { TituloSecao("Configurações", "Deixe o aplicativo do seu jeito.") }
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(EmprestaCardShape)
+                    .background(emprestaHeroBrush())
+                    .padding(horizontal = 20.dp, vertical = 18.dp)
+            ) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Surface(
+                        color = BrandYellow.copy(alpha = 0.18f),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Default.Settings,
+                                contentDescription = null,
+                                tint = BrandYellow,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            "Configurações",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = EmprestaOnHero,
+                            modifier = Modifier.semantics { heading() }
+                        )
+                        Text(
+                            "Deixe o aplicativo do seu jeito.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = EmprestaOnHero.copy(alpha = 0.82f)
+                        )
+                    }
+                }
+            }
+        }
 
         // A) Acessibilidade
         item {
             SecaoConfig("Acessibilidade", "Ajustes para ler e tocar com mais facilidade.", Icons.Default.Accessibility) {
-                Text("Tamanho do texto", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                TamanhoTexto.entries.forEach { opcao ->
-                    OpcaoUnica(opcao.rotulo, null, acessibilidade.tamanhoTexto == opcao, alturaMinima) {
-                        onAcessibilidade(acessibilidade.copy(tamanhoTexto = opcao))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Tamanho do texto", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Surface(
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = RoundedCornerShape(999.dp)
+                    ) {
+                        Text(
+                            acessibilidade.tamanhoTexto.rotulo,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
                     }
                 }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                LinhaChave("Contraste alto", "Deixa textos e bordas mais fortes.", acessibilidade.altoContraste, alturaMinima) {
-                    onAcessibilidade(acessibilidade.copy(altoContraste = it))
+
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val emUmaLinha = maxWidth >= 320.dp && acessibilidade.tamanhoTexto.fator <= 1.5f
+                    if (emUmaLinha) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            TamanhoTexto.entries.forEach { opcao ->
+                                BotaoTamanhoTexto(
+                                    rotulo = opcao.rotulo,
+                                    selecionado = acessibilidade.tamanhoTexto == opcao,
+                                    alturaMinima = alturaMinima,
+                                    modifier = Modifier.weight(1f),
+                                    aoSelecionar = { onAcessibilidade(acessibilidade.copy(tamanhoTexto = opcao)) }
+                                )
+                            }
+                        }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TamanhoTexto.entries.take(3).forEach { opcao ->
+                                    BotaoTamanhoTexto(
+                                        rotulo = opcao.rotulo,
+                                        selecionado = acessibilidade.tamanhoTexto == opcao,
+                                        alturaMinima = alturaMinima,
+                                        modifier = Modifier.weight(1f),
+                                        aoSelecionar = { onAcessibilidade(acessibilidade.copy(tamanhoTexto = opcao)) }
+                                    )
+                                }
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TamanhoTexto.entries.drop(3).forEach { opcao ->
+                                    BotaoTamanhoTexto(
+                                        rotulo = opcao.rotulo,
+                                        selecionado = acessibilidade.tamanhoTexto == opcao,
+                                        alturaMinima = alturaMinima,
+                                        modifier = Modifier.weight(1f),
+                                        aoSelecionar = { onAcessibilidade(acessibilidade.copy(tamanhoTexto = opcao)) }
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
-                LinhaChave("Aumentar áreas de toque", "Deixa os botões maiores e mais fáceis de tocar.", acessibilidade.toqueAmpliado, alturaMinima) {
-                    onAcessibilidade(acessibilidade.copy(toqueAmpliado = it))
-                }
-                LinhaChave("Avisos ficam na tela", "Os avisos só somem quando você fechar.", acessibilidade.avisosPersistentes, alturaMinima) {
-                    onAcessibilidade(acessibilidade.copy(avisosPersistentes = it))
-                }
+
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 4.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                )
+                LinhaChave(
+                    "Contraste alto",
+                    "Deixa textos e bordas mais fortes.",
+                    acessibilidade.altoContraste,
+                    alturaMinima,
+                    Icons.Default.Contrast
+                ) { onAcessibilidade(acessibilidade.copy(altoContraste = it)) }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                LinhaChave(
+                    "Aumentar áreas de toque",
+                    "Deixa os botões maiores e mais fáceis de tocar.",
+                    acessibilidade.toqueAmpliado,
+                    alturaMinima,
+                    Icons.Default.TouchApp
+                ) { onAcessibilidade(acessibilidade.copy(toqueAmpliado = it)) }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                LinhaChave(
+                    "Avisos ficam na tela",
+                    "Os avisos só somem quando você fechar.",
+                    acessibilidade.avisosPersistentes,
+                    alturaMinima,
+                    Icons.Default.NotificationsActive
+                ) { onAcessibilidade(acessibilidade.copy(avisosPersistentes = it)) }
             }
         }
 
         // B) Aparência
         item {
             SecaoConfig("Aparência", "Escolha como prefere ver o aplicativo.", Icons.Default.Palette) {
-                listOf<Triple<String, String, String?>>(
-                    Triple("Claro", "Claro", null),
-                    Triple("Escuro", "Escuro", null)
-                ).forEach { (valor, rotulo, detalhe) ->
-                    val icone = when (valor) { "Claro" -> Icons.Default.LightMode; "Escuro" -> Icons.Default.DarkMode; else -> Icons.Default.Settings }
-                    OpcaoUnica(rotulo, detalhe, modoVisual == valor, alturaMinima, icone) { onModoVisual(valor) }
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    CartaoTemaVisual(
+                        titulo = "Claro",
+                        escuroPreview = false,
+                        icone = Icons.Default.LightMode,
+                        selecionado = modoVisual == "Claro",
+                        alturaMinima = alturaMinima,
+                        modifier = Modifier.weight(1f),
+                        aoSelecionar = { onModoVisual("Claro") }
+                    )
+                    CartaoTemaVisual(
+                        titulo = "Escuro",
+                        escuroPreview = true,
+                        icone = Icons.Default.DarkMode,
+                        selecionado = modoVisual == "Escuro",
+                        alturaMinima = alturaMinima,
+                        modifier = Modifier.weight(1f),
+                        aoSelecionar = { onModoVisual("Escuro") }
+                    )
                 }
-                Text("O contraste alto pode ser usado com qualquer tema. Ligue em Acessibilidade.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(
+                        "O contraste alto pode ser usado com qualquer tema. Ligue em Acessibilidade.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)
+                    )
+                }
             }
         }
 
         // D) Sobre
         item {
             SecaoConfig("Sobre", icone = Icons.Default.Info) {
-                Text("Empresta Aê", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text("Controle de equipamentos escolares", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("Versão ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Surface(
+                        color = BrandNavy,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.size(46.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Default.Devices,
+                                contentDescription = null,
+                                tint = BrandYellow,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Empresta Aê", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(
+                            "Controle de equipamentos escolares",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Surface(
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = RoundedCornerShape(999.dp)
+                    ) {
+                        Text(
+                            "v${BuildConfig.VERSION_NAME}",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
+                }
             }
         }
 
@@ -1590,7 +1820,7 @@ private fun Mais(
                 onClick = { confirmarSaida = true },
                 shape = EmprestaButtonShape,
                 modifier = Modifier.fillMaxWidth().heightIn(min = alturaMinima),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+                border = BorderStroke(1.25.dp, MaterialTheme.colorScheme.error),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
             ) {
                 Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null)
@@ -1604,56 +1834,185 @@ private fun Mais(
 @Composable
 private fun SecaoConfig(titulo: String, descricao: String? = null, icone: ImageVector? = null, conteudo: @Composable ColumnScope.() -> Unit) {
     EmprestaCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (icone != null) Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(12.dp)) {
                     Icon(icone, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.padding(9.dp).size(22.dp))
                 }
-                Text(titulo, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+                    if (descricao != null) Text(descricao, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
-            if (descricao != null) Text(descricao, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             conteudo()
         }
     }
 }
 
-/** Opção de escolha única (como botão de rádio): a linha inteira é tocável e o leitor de tela anuncia "selecionado". */
 @Composable
-private fun OpcaoUnica(
+private fun BotaoTamanhoTexto(
     rotulo: String,
-    detalhe: String?,
     selecionado: Boolean,
     alturaMinima: Dp,
-    icone: ImageVector? = null,
+    modifier: Modifier = Modifier,
     aoSelecionar: () -> Unit
 ) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = alturaMinima)
+    val fundo = if (selecionado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+    val textoCor = if (selecionado) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    val borda = if (selecionado) BorderStroke(1.5.dp, BrandYellow) else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    Surface(
+        color = fundo,
+        shape = RoundedCornerShape(14.dp),
+        border = borda,
+        modifier = modifier
+            .heightIn(min = alturaMinima)
             .clip(RoundedCornerShape(14.dp))
-            .background(if (selecionado) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
             .selectable(selected = selecionado, role = Role.RadioButton, onClick = aoSelecionar)
-            .padding(horizontal = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        RadioButton(selected = selecionado, onClick = null)
-        if (icone != null) Icon(icone, contentDescription = null, tint = if (selecionado) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
-        Column(Modifier.weight(1f)) {
-            Text(rotulo, style = MaterialTheme.typography.bodyLarge, color = if (selecionado) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface)
-            if (detalhe != null) Text(detalhe, style = MaterialTheme.typography.bodySmall, color = if (selecionado) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp)) {
+            Text(
+                rotulo,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (selecionado) FontWeight.Bold else FontWeight.Medium,
+                color = textoCor,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+private fun CartaoTemaVisual(
+    titulo: String,
+    escuroPreview: Boolean,
+    icone: ImageVector,
+    selecionado: Boolean,
+    alturaMinima: Dp,
+    modifier: Modifier = Modifier,
+    aoSelecionar: () -> Unit
+) {
+    val borda = if (selecionado) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    val fundo = if (selecionado) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f) else MaterialTheme.colorScheme.surface
+    Surface(
+        color = fundo,
+        shape = RoundedCornerShape(16.dp),
+        border = borda,
+        modifier = modifier
+            .heightIn(min = alturaMinima)
+            .clip(RoundedCornerShape(16.dp))
+            .selectable(selected = selecionado, role = Role.RadioButton, onClick = aoSelecionar)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // Mini prévia visual do tema com identidade Empresta Aê
+            Surface(
+                color = if (escuroPreview) DarkBackground else Color(0xFFF5F7FB),
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                modifier = Modifier.fillMaxWidth().height(48.dp)
+            ) {
+                Column(Modifier.fillMaxSize()) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(14.dp)
+                            .background(if (escuroPreview) DarkSurface else BrandNavy)
+                            .padding(horizontal = 8.dp),
+                        contentAlignment = Alignment.CenterEnd
+                    ) {
+                        Box(Modifier.size(6.dp).clip(CircleShape).background(BrandYellow))
+                    }
+                    Row(
+                        Modifier.fillMaxSize().padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            Modifier
+                                .size(14.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(if (escuroPreview) DarkSurface else BrandWhite)
+                        )
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .height(8.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(if (escuroPreview) Color.White.copy(alpha = 0.22f) else BrandNavy.copy(alpha = 0.16f))
+                        )
+                    }
+                }
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    icone,
+                    contentDescription = null,
+                    tint = if (selecionado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    titulo,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = if (selecionado) FontWeight.Bold else FontWeight.Medium,
+                    color = if (selecionado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                )
+                if (selecionado) {
+                    Icon(
+                        Icons.Default.CheckCircle,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
         }
     }
 }
 
 /** Opção liga/desliga: a linha inteira é tocável e o leitor de tela anuncia "ligado/desligado". */
 @Composable
-private fun LinhaChave(titulo: String, detalhe: String, marcado: Boolean, alturaMinima: Dp, aoMudar: (Boolean) -> Unit) {
+private fun LinhaChave(
+    titulo: String,
+    detalhe: String,
+    marcado: Boolean,
+    alturaMinima: Dp,
+    icone: ImageVector? = null,
+    aoMudar: (Boolean) -> Unit
+) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = alturaMinima).toggleable(value = marcado, role = Role.Switch, onValueChange = aoMudar),
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = alturaMinima)
+            .clip(RoundedCornerShape(12.dp))
+            .toggleable(value = marcado, role = Role.Switch, onValueChange = aoMudar)
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column(Modifier.weight(1f)) {
+        if (icone != null) {
+            Surface(
+                color = if (marcado) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.size(36.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        icone,
+                        contentDescription = null,
+                        tint = if (marcado) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(titulo, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
             Text(detalhe, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
