@@ -7,6 +7,9 @@ import com.example.emprestaa.ui.theme.GestaoSelo
 import com.example.emprestaa.ui.theme.TomGestao
 import com.example.emprestaa.ui.theme.EmprestaFilter
 import com.example.emprestaa.ui.theme.emprestaTopBarColors
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,10 +29,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Devices
@@ -39,7 +43,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DateRangePicker
@@ -60,8 +64,16 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDateRangePickerState
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import com.example.emprestaa.ui.theme.BrandYellow
+import com.example.emprestaa.ui.theme.EmprestaAnimatedDialog
+import com.example.emprestaa.ui.theme.EmprestaButtonShape
+import com.example.emprestaa.ui.theme.EmprestaOnHero
+import com.example.emprestaa.ui.theme.EmprestaSectionHeader
+import com.example.emprestaa.ui.theme.LocalAltoContraste
+import com.example.emprestaa.ui.theme.emprestaHeroBrush
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -576,6 +588,7 @@ private fun AvisoAuditoria(texto: String, erro: Boolean, acao: String? = null, o
 
 @Composable
 private fun IndicadoresAuditoria(resumo: ResumoAuditoria) {
+    val alto = LocalAltoContraste.current
     val itens = buildList {
         add(Triple("Empréstimos", resumo.emprestimos, Icons.Default.SwapHoriz to TomGestao.AZUL))
         add(Triple("Devoluções", resumo.devolucoes, Icons.AutoMirrored.Filled.Undo to TomGestao.VERDE))
@@ -584,14 +597,60 @@ private fun IndicadoresAuditoria(resumo: ResumoAuditoria) {
         if (resumo.administrativas > 0) add(Triple("Alterações administrativas", resumo.administrativas, Icons.Default.Info to TomGestao.CINZA))
         if (resumo.outras > 0) add(Triple("Outras atividades", resumo.outras, Icons.Default.Info to TomGestao.CINZA))
     }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        GestaoHero(
-            titulo = "Registros de atividade",
-            valor = resumo.total.toString(),
-            legenda = if (resumo.total == 1) "registro no total" else "registros no total",
-            icone = Icons.Default.History,
-            detalhe = "${resumo.recentes} nos últimos 7 dias"
-        )
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Hero no padrão da tela Início dos professores
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(emprestaHeroBrush())) {
+            if (!alto) Canvas(Modifier.matchParentSize()) {
+                drawCircle(color = Color.White.copy(alpha = .07f), radius = size.minDimension * .8f, center = Offset(size.width, 0f))
+                drawCircle(color = Color.White.copy(alpha = .04f), radius = size.minDimension * .45f, center = Offset(0f, size.height))
+            }
+            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Surface(
+                        color = EmprestaOnHero.copy(alpha = if (alto) .22f else .14f),
+                        shape = RoundedCornerShape(13.dp),
+                        border = BorderStroke(1.dp, EmprestaOnHero.copy(alpha = .18f))
+                    ) {
+                        Icon(Icons.Default.History, contentDescription = null, tint = BrandYellow, modifier = Modifier.padding(10.dp).size(22.dp))
+                    }
+                    Surface(
+                        color = EmprestaOnHero.copy(alpha = if (alto) .22f else .12f),
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, EmprestaOnHero.copy(alpha = .16f))
+                    ) {
+                        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(Modifier.size(7.dp).background(BrandYellow, CircleShape))
+                            Text(
+                                "${resumo.recentes} nos últimos 7 dias",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = EmprestaOnHero
+                            )
+                        }
+                    }
+                }
+                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        resumo.total.toString(),
+                        color = EmprestaOnHero,
+                        style = MaterialTheme.typography.displayMedium,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        if (resumo.total == 1) "registro no total" else "registros no total",
+                        color = EmprestaOnHero.copy(alpha = .90f),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(bottom = 10.dp)
+                    )
+                }
+            }
+        }
+        EmprestaSectionHeader("Resumo por categoria")
         GestaoGradeIndicadores(itens)
     }
 }
@@ -618,32 +677,58 @@ private fun CartaoRegistroAuditoria(registro: RegistroAuditoria, onAbrir: () -> 
     val (icone, fundo, conteudo) = estiloCategoria(registro.categoria)
     val titulo = registro.titulo
     val responsavel = registro.usuario ?: "Usuário não identificado"
-    GestaoCartaoItem(conteudo,
+    GestaoCartaoItem(
+        conteudo,
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 64.dp)
+            .clip(RoundedCornerShape(18.dp))
             .clickable(onClickLabel = "Ver detalhes do registro", role = Role.Button, onClick = onAbrir)
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(12.dp),
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            EmprestaIconTile(icon = icone, contentDescription = null, tint = conteudo, containerColor = fundo)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(titulo, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                Text("Responsável: $responsavel", style = MaterialTheme.typography.bodySmall)
-                registro.descricao?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-                registro.equipamento?.let { Text("Equipamento: $it", style = MaterialTheme.typography.bodySmall) }
-                registro.emprestimoId?.let { Text("Empréstimo nº $it", style = MaterialTheme.typography.bodySmall) }
-                registro.ocorrenciaId?.let { Text("Ocorrência nº $it", style = MaterialTheme.typography.bodySmall) }
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                EmprestaIconTile(icon = icone, contentDescription = null, tint = conteudo, containerColor = fundo)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(titulo, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text("Responsável: $responsavel", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                GestaoSelo(registro.categoria.rotulo, conteudo)
+            }
+            val temExtra = registro.descricao != null || registro.equipamento != null || registro.emprestimoId != null || registro.ocorrenciaId != null
+            if (temExtra) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        registro.descricao?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                        registro.equipamento?.let { Text("Equipamento: $it", style = MaterialTheme.typography.bodySmall) }
+                        registro.emprestimoId?.let { Text("Empréstimo nº $it", style = MaterialTheme.typography.bodySmall) }
+                        registro.ocorrenciaId?.let { Text("Ocorrência nº $it", style = MaterialTheme.typography.bodySmall) }
+                    }
+                }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
                 Text(
                     registro.dataTexto ?: "Data não registrada",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp)
+                )
             }
-            GestaoSelo(registro.categoria.rotulo, conteudo)
         }
     }
 }
@@ -652,82 +737,147 @@ private fun CartaoRegistroAuditoria(registro: RegistroAuditoria, onAbrir: () -> 
 private fun CampoDetalhe(rotulo: String, valor: String) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(rotulo, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(valor, style = MaterialTheme.typography.bodyMedium)
+        Text(valor, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
     }
 }
 
 @Composable
 private fun DetalheAuditoriaDialog(registro: RegistroAuditoria, onFechar: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onFechar,
-        title = { Text("Detalhes do registro", modifier = Modifier.semantics { heading() }) },
-        text = {
+    val (icone, _, corCategoria) = estiloCategoria(registro.categoria)
+    EmprestaAnimatedDialog(onDismissRequest = onFechar) { fechar ->
+        // Cabeçalho com identidade visual Empresta Aê (sem verticalScroll aninhado)
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .background(emprestaHeroBrush())
+                .padding(horizontal = 24.dp, vertical = 20.dp)
+        ) {
             Column(
-                Modifier.fillMaxWidth().heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                CampoDetalhe("Registro", registro.id?.let { "Nº $it" } ?: "Sem identificação no banco")
-                CampoDetalhe(
-                    "Usuário responsável",
-                    registro.usuario
-                        ?: registro.usuarioId?.let { "Não encontrado na lista de usuários (id $it)" }
-                        ?: "Não informado no registro"
+                Surface(
+                    color = BrandYellow.copy(alpha = 0.18f),
+                    shape = CircleShape,
+                    border = BorderStroke(1.5.dp, BrandYellow.copy(alpha = 0.5f)),
+                    modifier = Modifier.size(54.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(icone, contentDescription = null, tint = BrandYellow, modifier = Modifier.size(26.dp))
+                    }
+                }
+                Text(
+                    "Detalhes do registro",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = EmprestaOnHero,
+                    modifier = Modifier.semantics { heading() }
                 )
-                CampoDetalhe("Ação realizada", registro.titulo)
-                CampoDetalhe("Operação no banco", registro.acao ?: "Não informada")
-                CampoDetalhe("Categoria", registro.categoria.rotulo)
-                registro.descricao?.let { CampoDetalhe("Descrição", it) }
-                CampoDetalhe("Data e horário", registro.dataTexto ?: "Não registrados")
-
-                val entidade = listOfNotNull(
-                    registro.tabela,
-                    registro.registroId?.let { "registro $it" }
-                ).joinToString(" · ")
-                if (entidade.isNotEmpty()) CampoDetalhe("Entidade relacionada", entidade)
-
-                registro.equipamento?.let { CampoDetalhe("Equipamento", it) }
-                registro.equipamentoId?.let { CampoDetalhe("Id do equipamento", it.toString()) }
-                registro.emprestimoId?.let { CampoDetalhe("Empréstimo", "Nº $it") }
-                registro.ocorrenciaId?.let { CampoDetalhe("Ocorrência", "Nº $it") }
-
-                if (registro.anterior != null || registro.posterior != null) {
-                    registro.anterior?.let { CampoDetalhe("Situação anterior", it) }
-                    registro.posterior?.let { CampoDetalhe("Situação posterior", it) }
-                } else {
+                Surface(color = BrandYellow, shape = CircleShape) {
                     Text(
-                        "Este registro não armazena situação anterior nem posterior.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        registro.id?.let { "Registro Nº $it · ${registro.categoria.rotulo}" } ?: registro.categoria.rotulo,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = com.example.emprestaa.ui.theme.BrandNavy,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                     )
                 }
-
-                if (registro.adicionais.isNotEmpty()) {
-                    HorizontalDivider()
-                    RotuloSecaoAuditoria(if (registro.anterior != null || registro.posterior != null) "O que mudou / dados do registro" else "Informações adicionais")
-                    registro.adicionais.forEach { (rotulo, valor) -> CampoDetalhe(rotulo, valor) }
-                }
-
-                if (registro.campos.isNotEmpty()) {
-                    HorizontalDivider()
-                    RotuloSecaoAuditoria("Dados originais do banco")
-                    registro.campos.forEach { (rotulo, valor) -> CampoDetalhe(rotulo, valor) }
-                }
-
-                Text(
-                    "Somente consulta: registros de auditoria não podem ser editados nem apagados pelo aplicativo.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = onFechar,
-                modifier = Modifier.heightIn(min = 48.dp),
-                colors = ButtonDefaults.textButtonColors(contentColor = corBotaoTexto())
-            ) { Text("Fechar") }
         }
-    )
+        Box(Modifier.fillMaxWidth().height(3.dp).background(corCategoria))
+
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
+            ) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    CampoDetalhe("Ação realizada", registro.titulo)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+                    CampoDetalhe(
+                        "Usuário responsável",
+                        registro.usuario
+                            ?: registro.usuarioId?.let { "Não encontrado na lista de usuários (id $it)" }
+                            ?: "Não informado no registro"
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+                    CampoDetalhe("Data e horário", registro.dataTexto ?: "Não registrados")
+                }
+            }
+
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    CampoDetalhe("Operação no banco", registro.acao ?: "Não informada")
+                    val entidade = listOfNotNull(
+                        registro.tabela,
+                        registro.registroId?.let { "registro $it" }
+                    ).joinToString(" · ")
+                    if (entidade.isNotEmpty()) CampoDetalhe("Entidade relacionada", entidade)
+                    registro.descricao?.let { CampoDetalhe("Descrição", it) }
+                    registro.equipamento?.let { CampoDetalhe("Equipamento", it) }
+                    registro.equipamentoId?.let { CampoDetalhe("Id do equipamento", it.toString()) }
+                    registro.emprestimoId?.let { CampoDetalhe("Empréstimo", "Nº $it") }
+                    registro.ocorrenciaId?.let { CampoDetalhe("Ocorrência", "Nº $it") }
+
+                    if (registro.anterior != null || registro.posterior != null) {
+                        registro.anterior?.let { CampoDetalhe("Situação anterior", it) }
+                        registro.posterior?.let { CampoDetalhe("Situação posterior", it) }
+                    } else {
+                        Text(
+                            "Este registro não armazena situação anterior nem posterior.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            if (registro.adicionais.isNotEmpty() || registro.campos.isNotEmpty()) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (registro.adicionais.isNotEmpty()) {
+                            RotuloSecaoAuditoria(if (registro.anterior != null || registro.posterior != null) "O que mudou / dados do registro" else "Informações adicionais")
+                            registro.adicionais.forEach { (rotulo, valor) -> CampoDetalhe(rotulo, valor) }
+                        }
+                        if (registro.adicionais.isNotEmpty() && registro.campos.isNotEmpty()) {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+                        }
+                        if (registro.campos.isNotEmpty()) {
+                            RotuloSecaoAuditoria("Dados originais do banco")
+                            registro.campos.forEach { (rotulo, valor) -> CampoDetalhe(rotulo, valor) }
+                        }
+                    }
+                }
+            }
+
+            Text(
+                "Somente consulta: registros de auditoria não podem ser editados nem apagados pelo aplicativo.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Button(
+                onClick = { fechar() },
+                shape = EmprestaButtonShape,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)
+            ) {
+                Text("Fechar", fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

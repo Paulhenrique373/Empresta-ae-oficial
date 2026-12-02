@@ -90,6 +90,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -113,7 +114,15 @@ import com.example.emprestaa.data.FatiaGrafico
 import com.example.emprestaa.data.GestaoUiState
 import com.example.emprestaa.data.GestaoViewModel
 import com.example.emprestaa.data.ResumoGestao
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.layout.heightIn
+import com.example.emprestaa.ui.theme.BrandYellow
+import com.example.emprestaa.ui.theme.EmprestaAnimatedDialog
+import com.example.emprestaa.ui.theme.EmprestaButtonShape
 import com.example.emprestaa.ui.theme.EmprestaCard
+import com.example.emprestaa.ui.theme.EmprestaOnHero
+import com.example.emprestaa.ui.theme.emprestaHeroBrush
 import com.example.emprestaa.ui.theme.emprestaNavItemColors
 import com.example.emprestaa.ui.theme.emprestaTopBarColors
 import kotlinx.coroutines.delay
@@ -161,22 +170,63 @@ fun GestaoDashboard(
     val ocupado = estado.carregando || estado.atualizando
 
     if (confirmarSaida) {
-        AlertDialog(
-            onDismissRequest = { confirmarSaida = false },
-            title = { Text("Sair da conta?") },
-            text = { Text("Tem certeza de que deseja sair da sua conta?") },
-            confirmButton = {
-                TextButton(onClick = { confirmarSaida = false; onSair() }) {
-                    Text("Sair", color = MaterialTheme.colorScheme.error)
+        EmprestaAnimatedDialog(onDismissRequest = { confirmarSaida = false }) { fechar ->
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .background(emprestaHeroBrush())
+                    .padding(horizontal = 24.dp, vertical = 20.dp)
+            ) {
+                Column(
+                    Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Surface(
+                        color = BrandYellow.copy(alpha = 0.2f),
+                        shape = CircleShape,
+                        border = BorderStroke(1.5.dp, BrandYellow.copy(alpha = 0.5f)),
+                        modifier = Modifier.size(54.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = BrandYellow, modifier = Modifier.size(26.dp))
+                        }
+                    }
+                    Text(
+                        "Sair da conta?",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = EmprestaOnHero,
+                        textAlign = TextAlign.Center
+                    )
                 }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { confirmarSaida = false },
-                    colors = ButtonDefaults.textButtonColors(contentColor = corBotaoTexto())
-                ) { Text("Cancelar") }
             }
-        )
+            Box(Modifier.fillMaxWidth().height(3.dp).background(BrandYellow))
+            Column(Modifier.fillMaxWidth().padding(22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text(
+                    "Tem certeza de que deseja sair da sua conta?",
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedButton(
+                        onClick = { fechar() },
+                        shape = EmprestaButtonShape,
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                    ) { Text("Cancelar", fontWeight = FontWeight.SemiBold) }
+                    Button(
+                        onClick = { confirmarSaida = false; onSair() },
+                        shape = EmprestaButtonShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError
+                        ),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                    ) { Text("Sair", fontWeight = FontWeight.Bold) }
+                }
+            }
+        }
     }
 
     Scaffold(
@@ -389,22 +439,36 @@ private fun Painel(resumo: ResumoGestao, atualizadoEm: String?, erro: String?, o
 
         item { TituloSecao("Equipamentos", "Situação atual do inventário") }
         item {
-            LinhaIndicadores(
-                Indicador("Total de equipamentos", resumo.totalEquipamentos.toString(), Icons.Default.Inventory2, paleta.azul),
-                Indicador("Notebooks", resumo.notebooks.toString(), Icons.Default.Laptop, paleta.azul)
-            )
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CartaoIndicadorCompacto(
+                    Indicador("Total", resumo.totalEquipamentos.toString(), Icons.Default.Inventory2, paleta.azul),
+                    Modifier.weight(1f).fillMaxHeight()
+                )
+                CartaoIndicadorCompacto(
+                    Indicador("Notebooks", resumo.notebooks.toString(), Icons.Default.Laptop, paleta.azul),
+                    Modifier.weight(1f).fillMaxHeight()
+                )
+                CartaoIndicadorCompacto(
+                    Indicador("Tablets", resumo.tablets.toString(), Icons.Default.TabletAndroid, roxo),
+                    Modifier.weight(1f).fillMaxHeight()
+                )
+            }
         }
         item {
-            LinhaIndicadores(
-                Indicador("Tablets", resumo.tablets.toString(), Icons.Default.TabletAndroid, roxo),
-                Indicador("Disponíveis", resumo.disponiveis.toString(), Icons.Default.CheckCircle, paleta.verde)
-            )
-        }
-        item {
-            LinhaIndicadores(
-                Indicador("Emprestados", resumo.emprestados.toString(), Icons.Default.SwapHoriz, paleta.azul),
-                Indicador("Em manutenção", resumo.manutencao.toString(), Icons.Default.Build, paleta.laranja)
-            )
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CartaoIndicadorCompacto(
+                    Indicador("Disponíveis", resumo.disponiveis.toString(), Icons.Default.CheckCircle, paleta.verde),
+                    Modifier.weight(1f).fillMaxHeight()
+                )
+                CartaoIndicadorCompacto(
+                    Indicador("Emprestados", resumo.emprestados.toString(), Icons.Default.SwapHoriz, paleta.azul),
+                    Modifier.weight(1f).fillMaxHeight()
+                )
+                CartaoIndicadorCompacto(
+                    Indicador("Manutenção", resumo.manutencao.toString(), Icons.Default.Build, paleta.laranja),
+                    Modifier.weight(1f).fillMaxHeight()
+                )
+            }
         }
 
         item { TituloSecao("Pessoas e empréstimos", "Quem está usando os equipamentos") }
@@ -447,9 +511,19 @@ private fun Painel(resumo: ResumoGestao, atualizadoEm: String?, erro: String?, o
 
         item { TituloSecao("Atalhos", "Outras áreas da Gestão") }
         item {
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Atalho("Professores e usuários", Icons.Default.Group, Modifier.weight(1f).fillMaxHeight()) { onIr("professores") }
-                Atalho("Histórico e auditoria", Icons.Default.History, Modifier.weight(1f).fillMaxHeight()) { onIr("auditoria") }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Atalho(
+                    rotulo = "Professores e usuários",
+                    apoio = "Gerencie contas, perfis e permissões",
+                    icone = Icons.Default.Group,
+                    modifier = Modifier.fillMaxWidth()
+                ) { onIr("professores") }
+                Atalho(
+                    rotulo = "Histórico e auditoria",
+                    apoio = "Consulte todas as ações registradas",
+                    icone = Icons.Default.History,
+                    modifier = Modifier.fillMaxWidth()
+                ) { onIr("auditoria") }
             }
         }
 
@@ -497,22 +571,41 @@ private fun CartaoDestaque(resumo: ResumoGestao, atualizadoEm: String?) {
             drawCircle(Color.White.copy(alpha = 0.05f), radius = size.minDimension * 0.4f, center = Offset(size.width * 0.05f, size.height * 1.02f))
         }
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "Visão geral",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color.White.copy(alpha = 0.85f),
-                    modifier = Modifier.weight(1f)
-                )
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(
+                        color = Color.White.copy(alpha = 0.14f),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f))
+                    ) {
+                        Icon(Icons.Default.Home, contentDescription = null, tint = HeroAmarelo, modifier = Modifier.padding(8.dp).size(20.dp))
+                    }
+                    Text(
+                        "Visão geral",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White.copy(alpha = 0.92f)
+                    )
+                }
                 if (atualizadoEm != null) {
-                    Surface(shape = RoundedCornerShape(50), color = Color.White.copy(alpha = 0.16f)) {
-                        Text(
-                            "Atualizado às $atualizadoEm",
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White
-                        )
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color.White.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f))
+                    ) {
+                        Row(
+                            Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(Modifier.size(7.dp).background(Color(0xFF4ADE80), CircleShape))
+                            Text(
+                                "Atualizado às $atualizadoEm",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color.White
+                            )
+                        }
                     }
                 }
             }
@@ -520,15 +613,16 @@ private fun CartaoDestaque(resumo: ResumoGestao, atualizadoEm: String?) {
                 Text(
                     "$porcentagem%",
                     style = MaterialTheme.typography.displaySmall,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.ExtraBold,
                     color = Color.White
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
                     "livres agora",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = Color.White.copy(alpha = 0.85f),
-                    modifier = Modifier.padding(bottom = 6.dp)
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White.copy(alpha = 0.88f),
+                    modifier = Modifier.padding(bottom = 5.dp)
                 )
             }
             Text(
@@ -561,10 +655,11 @@ private fun MiniNumero(rotulo: String, valor: String, modifier: Modifier) {
     Column(
         modifier
             .background(Color.White.copy(alpha = 0.12f), RoundedCornerShape(14.dp))
-            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(14.dp))
+            .padding(horizontal = 10.dp, vertical = 9.dp)
     ) {
-        Text(valor, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
-        Text(rotulo, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.85f), maxLines = 2)
+        Text(valor, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = Color.White)
+        Text(rotulo, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.86f), maxLines = 2)
     }
 }
 
@@ -654,6 +749,44 @@ private fun LinhaIndicadores(a: Indicador, b: Indicador) {
 }
 
 @Composable
+private fun CartaoIndicadorCompacto(indicador: Indicador, modifier: Modifier) {
+    EmprestaCard(modifier) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 14.dp)
+                .clearAndSetSemantics { contentDescription = "${indicador.rotulo}: ${indicador.valor}" },
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Surface(color = indicador.cor.copy(alpha = 0.14f), shape = RoundedCornerShape(11.dp)) {
+                    Icon(indicador.icone, contentDescription = null, tint = indicador.cor, modifier = Modifier.padding(7.dp).size(19.dp))
+                }
+                Box(Modifier.size(width = 14.dp, height = 4.dp).background(indicador.cor.copy(alpha = 0.45f), CircleShape))
+            }
+            Text(
+                indicador.valor,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                indicador.rotulo,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
 private fun CartaoIndicador(indicador: Indicador, modifier: Modifier) {
     EmprestaCard(modifier) {
         Row(
@@ -690,33 +823,25 @@ private fun CartaoIndicador(indicador: Indicador, modifier: Modifier) {
 }
 
 @Composable
-private fun Atalho(rotulo: String, icone: ImageVector, modifier: Modifier, onClick: () -> Unit) {
-    val forma = RoundedCornerShape(18.dp)
-    Row(
-        modifier
-            .clip(forma)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, forma)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Box(
-            Modifier.size(38.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(11.dp)),
-            contentAlignment = Alignment.Center
+private fun Atalho(rotulo: String, apoio: String, icone: ImageVector, modifier: Modifier, onClick: () -> Unit) {
+    EmprestaCard(modifier, onClick = onClick) {
+        Row(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Icon(icone, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
+            Box(
+                Modifier.size(44.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(12.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icone, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(22.dp))
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(rotulo, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(apoio, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         }
-        Text(
-            rotulo,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -724,12 +849,29 @@ private fun Atalho(rotulo: String, icone: ImageVector, modifier: Modifier, onCli
 private fun CartaoGrafico(titulo: String, conteudo: @Composable () -> Unit) {
     EmprestaCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text(
-                titulo,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.semantics { heading() }
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.size(34.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Default.BarChart,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+                Text(
+                    titulo,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.semantics { heading() }
+                )
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
             conteudo()
         }
     }
@@ -772,16 +914,16 @@ private fun GraficoRosca(fatias: List<FatiaGrafico>, cor: (FatiaGrafico) -> Colo
         return
     }
     val progresso = rememberEntrada()
-    val trilho = MaterialTheme.colorScheme.outlineVariant
+    val trilho = MaterialTheme.colorScheme.surfaceVariant
     val descricao = "Situação dos equipamentos. " + fatias.joinToString(". ") { "${it.rotulo}: ${it.valor}" }
     Column(
         Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        Box(Modifier.size(176.dp).clearAndSetSemantics { contentDescription = descricao }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(182.dp).clearAndSetSemantics { contentDescription = descricao }, contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
-                val traco = 24.dp.toPx()
+                val traco = 22.dp.toPx()
                 val lado = size.minDimension - traco
                 val canto = Offset((size.width - lado) / 2f, (size.height - lado) / 2f)
                 drawArc(
@@ -789,44 +931,55 @@ private fun GraficoRosca(fatias: List<FatiaGrafico>, cor: (FatiaGrafico) -> Colo
                     topLeft = canto, size = Size(lado, lado), style = Stroke(traco)
                 )
                 val comValor = fatias.count { it.valor > 0 }
-                val folga = if (comValor > 1) 3f else 0f
+                val folga = if (comValor > 1) 5f else 0f
                 var inicio = -90f
                 fatias.forEach { fatia ->
                     if (fatia.valor > 0) {
                         val angulo = 360f * fatia.valor / total
                         val varredura = ((angulo - folga) * progresso).coerceAtLeast(0f)
                         drawArc(
-                            color = cor(fatia), startAngle = inicio + folga / 2f, sweepAngle = varredura, useCenter = false,
-                            topLeft = canto, size = Size(lado, lado), style = Stroke(traco)
+                            color = cor(fatia),
+                            startAngle = inicio + folga / 2f,
+                            sweepAngle = varredura,
+                            useCenter = false,
+                            topLeft = canto,
+                            size = Size(lado, lado),
+                            style = Stroke(traco, cap = StrokeCap.Round)
                         )
                         inicio += angulo
                     }
                 }
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(total.toString(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Text("equipamentos", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(total.toString(), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+                Text("equipamentos", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             fatias.forEach { fatia ->
                 val porcentagem = Math.round(100f * fatia.valor / total)
-                Row(
-                    Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                val corFatia = cor(fatia)
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                    shape = RoundedCornerShape(12.dp)
                 ) {
-                    Box(Modifier.size(14.dp).background(cor(fatia), CircleShape))
-                    Text(fatia.rotulo, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                    Text("${fatia.valor}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
-                    Surface(shape = RoundedCornerShape(8.dp), color = cor(fatia).copy(alpha = 0.16f)) {
-                        Text(
-                            "$porcentagem%",
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp).semantics(mergeDescendants = true) {},
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(Modifier.size(12.dp).background(corFatia, CircleShape))
+                        Text(fatia.rotulo, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                        Text("${fatia.valor}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                        Surface(shape = CircleShape, color = corFatia.copy(alpha = 0.16f)) {
+                            Text(
+                                "$porcentagem%",
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = corFatia
+                            )
+                        }
                     }
                 }
             }
@@ -841,25 +994,35 @@ private fun GraficoBarras(fatias: List<FatiaGrafico>, paleta: Paleta, textoVazio
         return
     }
     val progresso = rememberEntrada()
+    val total = fatias.sumOf { it.valor }.coerceAtLeast(1)
     val maximo = fatias.maxOf { it.valor }.coerceAtLeast(1)
-    val trilho = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+    val trilho = MaterialTheme.colorScheme.surfaceVariant
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         fatias.forEachIndexed { indice, fatia ->
             val cor = paleta.serie[indice % paleta.serie.size]
+            val porcentagem = Math.round(100f * fatia.valor / total)
             Column(
                 Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = "${fatia.rotulo}: ${fatia.valor}" },
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.size(10.dp).background(cor, CircleShape))
-                    Text(fatia.rotulo, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                    Text(fatia.valor.toString(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                    Box(Modifier.size(9.dp).background(cor, CircleShape))
+                    Text(fatia.rotulo, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                    Surface(color = cor.copy(alpha = 0.14f), shape = CircleShape) {
+                        Text(
+                            "${fatia.valor} ($porcentagem%)",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = cor,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                        )
+                    }
                 }
-                Canvas(Modifier.fillMaxWidth().height(14.dp)) {
-                    val raio = CornerRadius(7.dp.toPx())
+                Canvas(Modifier.fillMaxWidth().height(12.dp)) {
+                    val raio = CornerRadius(6.dp.toPx())
                     drawRoundRect(color = trilho, size = size, cornerRadius = raio)
                     if (fatia.valor > 0) {
-                        val largura = (size.width * fatia.valor / maximo * progresso).coerceAtLeast(14.dp.toPx())
+                        val largura = (size.width * fatia.valor / maximo * progresso).coerceAtLeast(12.dp.toPx())
                         drawRoundRect(color = cor, size = Size(largura, size.height), cornerRadius = raio)
                     }
                 }

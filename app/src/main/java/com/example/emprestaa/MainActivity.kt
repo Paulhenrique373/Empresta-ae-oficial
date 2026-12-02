@@ -2266,51 +2266,151 @@ internal fun EquipmentLabelDialog(
     val generated = remember(equipment.id, equipment.codigo, equipment.nome, equipment.tipo, format) {
         runCatching { EquipmentLabelGenerator.generate(equipment, format) }
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Etiqueta do equipamento") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(equipment.nome, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-                Text("Código ${equipment.codigo} · ${equipment.tipo}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    FilterChip(selected = format == LabelFormat.QR, onClick = { format = LabelFormat.QR }, label = { Text("QR Code") })
-                    FilterChip(selected = format == LabelFormat.CODE_128, onClick = { format = LabelFormat.CODE_128 }, label = { Text("Código 128") })
+    EmprestaAnimatedDialog(onDismissRequest = onDismiss) { _ ->
+        // Cabeçalho com identidade visual Empresta Aê
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .background(emprestaHeroBrush())
+                .padding(horizontal = 24.dp, vertical = 20.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Surface(
+                    color = BrandYellow.copy(alpha = 0.18f),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, BrandYellow.copy(alpha = 0.45f)),
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Default.QrCode2,
+                            contentDescription = null,
+                            tint = BrandYellow,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
                 }
-                generated.onSuccess { label ->
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        "Etiqueta do equipamento",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = EmprestaOnHero
+                    )
+                    Text(
+                        "${equipment.nome} · Código ${equipment.codigo}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = EmprestaOnHero.copy(alpha = 0.84f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(3.dp).background(BrandYellow))
+
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // Seletor simétrico de formato
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf(LabelFormat.QR to "QR Code", LabelFormat.CODE_128 to "Código 128").forEach { (fmt, rotulo) ->
+                    val selecionado = format == fmt
+                    Surface(
+                        color = if (selecionado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(if (selecionado) 1.5.dp else 1.dp, if (selecionado) BrandYellow else MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 44.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { format = fmt }
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                            Text(
+                                rotulo,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (selecionado) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selecionado) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
+            }
+
+            generated.onSuccess { label ->
+                Surface(
+                    color = Color.White,
+                    shape = RoundedCornerShape(18.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    shadowElevation = 2.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     androidx.compose.foundation.Image(
                         bitmap = label.bitmap.asImageBitmap(),
                         contentDescription = "Prévia da etiqueta ${equipment.codigo} em ${format.title}",
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 230.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp)
+                            .heightIn(max = 220.dp),
                         contentScale = androidx.compose.ui.layout.ContentScale.Fit
                     )
-                    Text(
-                        if (format == LabelFormat.QR) "O QR identifica este item pelo seu ID interno permanente." else "O código de barras representa ${equipment.codigo}.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                }.onFailure { error ->
-                    Text(error.message ?: "Não foi possível gerar esta etiqueta.", color = MaterialTheme.colorScheme.error)
+                }
+                Text(
+                    if (format == LabelFormat.QR) "O QR identifica este item pelo seu ID interno permanente." else "O código de barras representa ${equipment.codigo}.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }.onFailure { error ->
+                Text(
+                    error.message ?: "Não foi possível gerar esta etiqueta.",
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center
+                )
+            }
+
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(
+                    onClick = { generated.getOrNull()?.let(onPrint) },
+                    enabled = generated.isSuccess,
+                    shape = EmprestaButtonShape,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                ) {
+                    Icon(Icons.Default.Print, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Imprimir", fontWeight = FontWeight.SemiBold)
+                }
+                Button(
+                    onClick = { generated.getOrNull()?.let(onShare) },
+                    enabled = generated.isSuccess,
+                    shape = EmprestaButtonShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = BrandYellow,
+                        contentColor = BrandNavy
+                    ),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                ) {
+                    Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Compartilhar", fontWeight = FontWeight.Bold)
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = { generated.getOrNull()?.let(onShare) }, enabled = generated.isSuccess) {
-                Icon(Icons.Default.Share, contentDescription = null)
-                Spacer(Modifier.width(6.dp))
-                Text("Compartilhar")
-            }
-        },
-        dismissButton = {
-            Row {
-                TextButton(onClick = { generated.getOrNull()?.let(onPrint) }, enabled = generated.isSuccess) {
-                    Icon(Icons.Default.Print, contentDescription = null)
-                    Spacer(Modifier.width(5.dp))
-                    Text("Imprimir")
-                }
-                TextButton(onClick = onDismiss) { Text("Fechar") }
+
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
+            ) {
+                Text("Fechar", fontWeight = FontWeight.SemiBold)
             }
         }
-    )
+    }
 }

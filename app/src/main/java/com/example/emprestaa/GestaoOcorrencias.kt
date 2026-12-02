@@ -1,60 +1,58 @@
 package com.example.emprestaa
 
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.CheckCircle
-import com.example.emprestaa.ui.theme.GestaoHero
-import com.example.emprestaa.ui.theme.GestaoGradeIndicadores
-import com.example.emprestaa.ui.theme.GestaoCartaoItem
-import com.example.emprestaa.ui.theme.GestaoSelo
-import com.example.emprestaa.ui.theme.TomGestao
-import com.example.emprestaa.ui.theme.EmprestaTextField
-import com.example.emprestaa.ui.theme.EmprestaFilter
-import com.example.emprestaa.ui.theme.emprestaTopBarColors
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -66,6 +64,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -90,8 +89,24 @@ import com.example.emprestaa.data.ResumoOcorrencias
 import com.example.emprestaa.data.SITUACOES_OCORRENCIA
 import com.example.emprestaa.data.filtrarOcorrencias
 import com.example.emprestaa.data.normalizarTexto
+import com.example.emprestaa.ui.theme.AvailableGreen
+import com.example.emprestaa.ui.theme.BrandNavy
+import com.example.emprestaa.ui.theme.BrandYellow
+import com.example.emprestaa.ui.theme.EmprestaAnimatedDialog
+import com.example.emprestaa.ui.theme.EmprestaButtonShape
 import com.example.emprestaa.ui.theme.EmprestaCard
-import com.example.emprestaa.ui.theme.EmprestaStatusBadge
+import com.example.emprestaa.ui.theme.EmprestaFilter
+import com.example.emprestaa.ui.theme.EmprestaOnHero
+import com.example.emprestaa.ui.theme.EmprestaSectionHeader
+import com.example.emprestaa.ui.theme.EmprestaTextField
+import com.example.emprestaa.ui.theme.GestaoCartaoItem
+import com.example.emprestaa.ui.theme.GestaoGradeIndicadores
+import com.example.emprestaa.ui.theme.GestaoSelo
+import com.example.emprestaa.ui.theme.LocalAltoContraste
+import com.example.emprestaa.ui.theme.PendingOrange
+import com.example.emprestaa.ui.theme.TomGestao
+import com.example.emprestaa.ui.theme.emprestaHeroBrush
+import com.example.emprestaa.ui.theme.emprestaTopBarColors
 import kotlinx.coroutines.delay
 
 /** Atualização automática enquanto a tela está aberta (mesma regra das outras telas da Gestão: 30 segundos). */
@@ -175,28 +190,63 @@ fun GestaoOcorrencias(
         )
         val nova = situacaoEscolhida
         if (nova != null) {
-            AlertDialog(
-                onDismissRequest = { situacaoEscolhida = null },
-                title = { Text("Alterar situação?") },
-                text = {
-                    Text("A ocorrência nº ${detalhe.id} passará de “${detalhe.situacao}” para “$nova”.")
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            situacaoEscolhida = null
-                            viewModel.alterarSituacao(detalhe.id, nova)
-                        },
-                        colors = ButtonDefaults.textButtonColors(contentColor = corBotaoTexto())
-                    ) { Text("Confirmar") }
-                },
-                dismissButton = {
-                    TextButton(
-                        onClick = { situacaoEscolhida = null },
-                        colors = ButtonDefaults.textButtonColors(contentColor = corBotaoTexto())
-                    ) { Text("Cancelar") }
+            EmprestaAnimatedDialog(onDismissRequest = { situacaoEscolhida = null }) { fecharConfirmacao ->
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(emprestaHeroBrush())
+                        .padding(horizontal = 24.dp, vertical = 20.dp)
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Surface(
+                            color = BrandYellow.copy(alpha = 0.2f),
+                            shape = CircleShape,
+                            border = BorderStroke(1.5.dp, BrandYellow.copy(alpha = 0.5f)),
+                            modifier = Modifier.size(54.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Warning, contentDescription = null, tint = BrandYellow, modifier = Modifier.size(26.dp))
+                            }
+                        }
+                        Text(
+                            "Alterar situação?",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = EmprestaOnHero,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
-            )
+                Box(Modifier.fillMaxWidth().height(3.dp).background(BrandYellow))
+                Column(Modifier.fillMaxWidth().padding(22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text(
+                        "A ocorrência nº ${detalhe.id} passará de “${detalhe.situacao}” para “$nova”.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OutlinedButton(
+                            onClick = { fecharConfirmacao() },
+                            shape = EmprestaButtonShape,
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                        ) { Text("Cancelar", fontWeight = FontWeight.SemiBold) }
+                        Button(
+                            onClick = {
+                                situacaoEscolhida = null
+                                viewModel.alterarSituacao(detalhe.id, nova)
+                            },
+                            shape = EmprestaButtonShape,
+                            colors = ButtonDefaults.buttonColors(containerColor = BrandYellow, contentColor = BrandNavy),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                        ) { Text("Confirmar", fontWeight = FontWeight.Bold) }
+                    }
+                }
+            }
         }
     }
 
@@ -273,11 +323,17 @@ fun GestaoOcorrencias(
                             }
                             item { IndicadoresOcorrencias(resumo) }
                             item {
-                                Text(
-                                    "Pendentes = Registrado · Em análise = Em manutenção · Resolvidas = Consertado",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Text(
+                                        "Pendentes = Registrado · Em análise = Em manutenção · Resolvidas = Consertado",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp)
+                                    )
+                                }
                             }
                             item {
                                 EmprestaTextField(
@@ -386,14 +442,70 @@ private fun MensagemOcorrencias(titulo: String, texto: String, botao: String?, o
 @Composable
 private fun IndicadoresOcorrencias(resumo: ResumoOcorrencias) {
     val emAberto = resumo.pendentes + resumo.emAnalise
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        GestaoHero(
-            titulo = "Ocorrências em aberto",
-            valor = emAberto.toString(),
-            legenda = if (emAberto == 1) "precisa de atenção" else "precisam de atenção",
-            icone = Icons.Default.Warning,
-            detalhe = "${resumo.equipamentosComProblema} equipamento(s) com problema · ${resumo.resolvidas} resolvida(s)"
-        )
+    val alto = LocalAltoContraste.current
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Hero no padrão da tela Início dos professores
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(emprestaHeroBrush())) {
+            if (!alto) Canvas(Modifier.matchParentSize()) {
+                drawCircle(color = Color.White.copy(alpha = .07f), radius = size.minDimension * .8f, center = Offset(size.width, 0f))
+                drawCircle(color = Color.White.copy(alpha = .04f), radius = size.minDimension * .45f, center = Offset(0f, size.height))
+            }
+            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Surface(
+                        color = EmprestaOnHero.copy(alpha = if (alto) .22f else .14f),
+                        shape = RoundedCornerShape(13.dp),
+                        border = BorderStroke(1.dp, EmprestaOnHero.copy(alpha = .18f))
+                    ) {
+                        Icon(Icons.Default.Warning, contentDescription = null, tint = BrandYellow, modifier = Modifier.padding(10.dp).size(22.dp))
+                    }
+                    Surface(
+                        color = EmprestaOnHero.copy(alpha = if (alto) .22f else .12f),
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, EmprestaOnHero.copy(alpha = .16f))
+                    ) {
+                        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(
+                                Modifier
+                                    .size(7.dp)
+                                    .background(if (emAberto > 0) BrandYellow else Color(0xFF4ADE80), CircleShape)
+                            )
+                            Text(
+                                if (emAberto == 0) "Tudo em dia" else "$emAberto em aberto",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = EmprestaOnHero
+                            )
+                        }
+                    }
+                }
+                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        emAberto.toString(),
+                        color = EmprestaOnHero,
+                        style = MaterialTheme.typography.displayMedium,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        if (emAberto == 1) "precisa de atenção" else "precisam de atenção",
+                        color = EmprestaOnHero.copy(alpha = .90f),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(bottom = 10.dp)
+                    )
+                }
+                Text(
+                    "${resumo.equipamentosComProblema} equipamento(s) com problema · ${resumo.resolvidas} resolvida(s)",
+                    color = EmprestaOnHero.copy(alpha = if (alto) 1f else .86f),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        }
+        EmprestaSectionHeader("Resumo geral")
         GestaoGradeIndicadores(
             listOf(
                 Triple("Total de ocorrências", resumo.total, Icons.Default.History to TomGestao.AZUL),
@@ -419,33 +531,85 @@ private fun CartaoIndicador(numero: IndicadorOcorrencia, modifier: Modifier) {
 private fun CartaoOcorrencia(item: OcorrenciaGestao, cor: Color, onAbrir: () -> Unit) {
     val equipamento = item.equipamento ?: "Equipamento não identificado"
     val professor = item.professor ?: "Professor não identificado"
-    GestaoCartaoItem(cor,
+    val iconeCategoria = when (item.categoria) {
+        CategoriaOcorrencia.PENDENTE -> Icons.Default.Warning
+        CategoriaOcorrencia.EM_ANALISE -> Icons.Default.Build
+        CategoriaOcorrencia.RESOLVIDA -> Icons.Default.CheckCircle
+    }
+    GestaoCartaoItem(
+        cor,
         Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
             .clickable(onClickLabel = "Ver detalhes da ocorrência", role = Role.Button, onClick = onAbrir)
     ) {
-        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    color = cor.copy(alpha = 0.14f),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.size(42.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(iconeCategoria, contentDescription = null, tint = cor, modifier = Modifier.size(21.dp))
+                    }
+                }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("Ocorrência nº ${item.id}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(item.tipoDefeito ?: "Tipo de defeito não informado", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text(equipamento, style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        "Etiqueta ${item.etiqueta ?: SEM_INFORMACAO} · ${item.tipoEquipamento ?: "Tipo não informado"}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Text(item.tipoDefeito ?: "Tipo de defeito não informado", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 }
                 GestaoSelo(item.situacao, cor)
             }
-            Text(
-                item.descricao ?: "Sem descrição informada.",
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text("Professor: $professor", style = MaterialTheme.typography.bodySmall)
-            Text("Registrada em: ${item.dataTexto ?: SEM_INFORMACAO}", style = MaterialTheme.typography.bodySmall)
+
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(iconeDoEquipamento(item.tipoEquipamento), contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(19.dp))
+                            }
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(equipamento, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "Etiqueta ${item.etiqueta ?: SEM_INFORMACAO} · ${item.tipoEquipamento ?: "Tipo não informado"}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+                    Text(
+                        item.descricao ?: "Sem descrição informada.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Professor: $professor", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Registrada em: ${item.dataTexto ?: SEM_INFORMACAO}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
     }
 }
@@ -467,70 +631,181 @@ private fun DetalheOcorrenciaDialog(
     onEscolher: (String) -> Unit,
     onFechar: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onFechar,
-        title = { Text("Ocorrência nº ${item.id}") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Situação", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    GestaoSelo(item.situacao, cor)
+    val iconeCategoria = when (item.categoria) {
+        CategoriaOcorrencia.PENDENTE -> Icons.Default.Warning
+        CategoriaOcorrencia.EM_ANALISE -> Icons.Default.Build
+        CategoriaOcorrencia.RESOLVIDA -> Icons.Default.CheckCircle
+    }
+    EmprestaAnimatedDialog(onDismissRequest = onFechar, dismissivel = !salvando) { fechar ->
+        // Cabeçalho com identidade visual Empresta Aê (sem verticalScroll aninhado)
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .background(emprestaHeroBrush())
+                .padding(horizontal = 24.dp, vertical = 22.dp)
+        ) {
+            Column(
+                Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    color = BrandYellow.copy(alpha = 0.18f),
+                    shape = CircleShape,
+                    border = BorderStroke(1.5.dp, BrandYellow.copy(alpha = 0.5f)),
+                    modifier = Modifier.size(58.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(iconeCategoria, contentDescription = null, tint = BrandYellow, modifier = Modifier.size(28.dp))
+                    }
                 }
-                LinhaDetalheOcorrencia("Equipamento", item.equipamento ?: SEM_INFORMACAO)
-                LinhaDetalheOcorrencia("Número da etiqueta", item.etiqueta ?: SEM_INFORMACAO)
-                LinhaDetalheOcorrencia("Tipo do equipamento", item.tipoEquipamento ?: SEM_INFORMACAO)
-                LinhaDetalheOcorrencia("Professor responsável", item.professor ?: SEM_INFORMACAO)
-                LinhaDetalheOcorrencia("Tipo do defeito", item.tipoDefeito ?: SEM_INFORMACAO)
-                LinhaDetalheOcorrencia("Descrição", item.descricao ?: SEM_INFORMACAO)
-                LinhaDetalheOcorrencia("Data do registro", item.dataTexto ?: SEM_INFORMACAO)
-
                 Text(
-                    "Alterar situação da ocorrência",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.semantics { heading() }
+                    "Ocorrência nº ${item.id}",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = EmprestaOnHero,
+                    textAlign = TextAlign.Center
                 )
-                SITUACOES_OCORRENCIA
-                    .filter { normalizarTexto(it) != normalizarTexto(item.situacao) }
-                    .forEach { situacao ->
-                        OutlinedButton(
-                            onClick = { onEscolher(situacao) },
-                            enabled = !salvando,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                        ) { Text("Marcar como $situacao") }
-                    }
-                if (salvando) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                    ) {
-                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                        Text("Salvando…", style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
-                if (erro != null) {
+                Surface(
+                    color = when (item.categoria) {
+                        CategoriaOcorrencia.RESOLVIDA -> AvailableGreen
+                        CategoriaOcorrencia.EM_ANALISE -> BrandYellow
+                        CategoriaOcorrencia.PENDENTE -> PendingOrange
+                    },
+                    shape = CircleShape
+                ) {
                     Text(
-                        erro,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                        item.situacao,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = if (item.categoria == CategoriaOcorrencia.EM_ANALISE) BrandNavy else Color.White,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
                     )
                 }
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(3.dp).background(cor))
+
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Equipamento
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.width(4.dp).fillMaxHeight().background(cor))
+                    Row(
+                        Modifier.weight(1f).padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(11.dp), modifier = Modifier.size(40.dp)) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(iconeDoEquipamento(item.tipoEquipamento), contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(21.dp))
+                            }
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(item.equipamento ?: SEM_INFORMACAO, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            Text(
+                                "Etiqueta ${item.etiqueta ?: SEM_INFORMACAO} · ${item.tipoEquipamento ?: SEM_INFORMACAO}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Professor responsável
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(11.dp), modifier = Modifier.size(38.dp)) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.Person, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Professor responsável", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(item.professor ?: SEM_INFORMACAO, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+
+            // Detalhes do defeito
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
+            ) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    LinhaDetalheOcorrencia("Tipo do defeito", item.tipoDefeito ?: SEM_INFORMACAO)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                    LinhaDetalheOcorrencia("Descrição", item.descricao ?: SEM_INFORMACAO)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                    LinhaDetalheOcorrencia("Data do registro", item.dataTexto ?: SEM_INFORMACAO)
+                }
+            }
+
+            Text(
+                "Alterar situação da ocorrência",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 2.dp).semantics { heading() }
+            )
+            SITUACOES_OCORRENCIA
+                .filter { normalizarTexto(it) != normalizarTexto(item.situacao) }
+                .forEach { situacao ->
+                    OutlinedButton(
+                        onClick = { onEscolher(situacao) },
+                        enabled = !salvando,
+                        shape = EmprestaButtonShape,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    ) { Text("Marcar como $situacao", fontWeight = FontWeight.SemiBold) }
+                }
+            if (salvando) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                ) {
+                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    Text("Salvando…", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            if (erro != null) {
                 Text(
-                    "Esta tela altera somente a situação da ocorrência.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    erro,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                 )
             }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = onFechar,
+            Text(
+                "Esta tela altera somente a situação da ocorrência.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Button(
+                onClick = { fechar() },
                 enabled = !salvando,
-                colors = ButtonDefaults.textButtonColors(contentColor = corBotaoTexto())
-            ) { Text("Fechar") }
+                shape = EmprestaButtonShape,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)
+            ) {
+                Text("Fechar", fontWeight = FontWeight.SemiBold)
+            }
         }
-    )
+    }
 }

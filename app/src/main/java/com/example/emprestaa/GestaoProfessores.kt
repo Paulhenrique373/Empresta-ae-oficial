@@ -1,10 +1,8 @@
 package com.example.emprestaa
 
-import androidx.compose.material.icons.filled.Groups
-import com.example.emprestaa.ui.theme.GestaoHero
-import com.example.emprestaa.ui.theme.GestaoCartaoItem
-import com.example.emprestaa.ui.theme.GestaoSelo
-import com.example.emprestaa.ui.theme.EmprestaFilter
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,27 +22,36 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PersonOff
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -57,6 +65,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -69,7 +79,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -77,8 +86,16 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.emprestaa.data.GestaoProfessoresViewModel
 import com.example.emprestaa.data.ProfessorItem
 import com.example.emprestaa.data.normalizarTexto
-import com.example.emprestaa.ui.theme.EmprestaCard
-import com.example.emprestaa.ui.theme.EmprestaStatusBadge
+import com.example.emprestaa.ui.theme.BrandNavy
+import com.example.emprestaa.ui.theme.BrandYellow
+import com.example.emprestaa.ui.theme.EmprestaAnimatedDialog
+import com.example.emprestaa.ui.theme.EmprestaButtonShape
+import com.example.emprestaa.ui.theme.EmprestaFilter
+import com.example.emprestaa.ui.theme.EmprestaOnHero
+import com.example.emprestaa.ui.theme.GestaoCartaoItem
+import com.example.emprestaa.ui.theme.GestaoSelo
+import com.example.emprestaa.ui.theme.LocalAltoContraste
+import com.example.emprestaa.ui.theme.emprestaHeroBrush
 import com.example.emprestaa.ui.theme.emprestaTopBarColors
 import kotlinx.coroutines.delay
 
@@ -165,24 +182,66 @@ fun GestaoProfessores(
 
     val desativando = desativarId?.let { id -> estado.itens.firstOrNull { it.id == id } }
     if (desativando != null) {
-        AlertDialog(
-            onDismissRequest = { desativarId = null },
-            title = { Text("Desativar conta?") },
-            text = {
+        EmprestaAnimatedDialog(onDismissRequest = { desativarId = null }) { fechar ->
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .background(emprestaHeroBrush())
+                    .padding(horizontal = 24.dp, vertical = 20.dp)
+            ) {
+                Column(
+                    Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.28f),
+                        shape = CircleShape,
+                        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.65f)),
+                        modifier = Modifier.size(54.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.PersonOff, contentDescription = null, tint = BrandYellow, modifier = Modifier.size(26.dp))
+                        }
+                    }
+                    Text(
+                        "Desativar conta?",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = EmprestaOnHero,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+            Box(Modifier.fillMaxWidth().height(3.dp).background(MaterialTheme.colorScheme.error))
+            Column(Modifier.fillMaxWidth().padding(22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 val aviso = if (desativando.emprestimosAtivos > 0)
                     "\n\n${desativando.nome} ainda tem ${desativando.emprestimosAtivos} equipamento(s) emprestado(s). A devolução precisa ser feita normalmente."
                 else ""
-                Text("${desativando.nome} não conseguirá mais entrar no aplicativo. Você pode ativar a conta de novo quando quiser.$aviso")
-            },
-            confirmButton = {
-                TextButton(onClick = { viewModel.alterarAtivo(desativando, false, usuarioId); desativarId = null }) {
-                    Text("Desativar", color = MaterialTheme.colorScheme.error)
+                Text(
+                    "${desativando.nome} não conseguirá mais entrar no aplicativo. Você pode ativar a conta de novo quando quiser.$aviso",
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedButton(
+                        onClick = { fechar() },
+                        shape = EmprestaButtonShape,
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                    ) { Text("Cancelar", fontWeight = FontWeight.SemiBold) }
+                    Button(
+                        onClick = { viewModel.alterarAtivo(desativando, false, usuarioId); desativarId = null },
+                        shape = EmprestaButtonShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError
+                        ),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                    ) { Text("Desativar", fontWeight = FontWeight.Bold) }
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = { desativarId = null }, colors = ButtonDefaults.textButtonColors(contentColor = corBotaoTexto())) { Text("Cancelar") }
             }
-        )
+        }
     }
 
     val ocupado = estado.carregando || estado.atualizando
@@ -192,8 +251,11 @@ fun GestaoProfessores(
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { viewModel.limparErroSalvar(); criando = true },
+                containerColor = BrandYellow,
+                contentColor = BrandNavy,
+                shape = RoundedCornerShape(16.dp),
                 icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text("Novo professor") }
+                text = { Text("Novo professor", fontWeight = FontWeight.Bold) }
             )
         },
         topBar = {
@@ -265,19 +327,73 @@ fun GestaoProfessores(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             item {
-                                GestaoHero(
-                                    titulo = "Professores e usuários",
-                                    valor = itens.size.toString(),
-                                    legenda = if (itens.size == 1) "usuário cadastrado" else "usuários cadastrados",
-                                    icone = Icons.Default.Groups,
-                                    detalhe = "${itens.count { it.ativo }} ativos · ${itens.count { !it.ativo }} inativos · ${itens.sumOf { it.emprestimosAtivos }} equipamento(s) emprestado(s)"
-                                )
+                                val alto = LocalAltoContraste.current
+                                val ativosCount = itens.count { it.ativo }
+                                val inativosCount = itens.count { !it.ativo }
+                                val emprestadosCount = itens.sumOf { it.emprestimosAtivos }
+                                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(emprestaHeroBrush())) {
+                                    if (!alto) Canvas(Modifier.matchParentSize()) {
+                                        drawCircle(color = Color.White.copy(alpha = .07f), radius = size.minDimension * .8f, center = Offset(size.width, 0f))
+                                        drawCircle(color = Color.White.copy(alpha = .04f), radius = size.minDimension * .45f, center = Offset(0f, size.height))
+                                    }
+                                    Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        Row(
+                                            Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Surface(
+                                                color = EmprestaOnHero.copy(alpha = if (alto) .22f else .14f),
+                                                shape = RoundedCornerShape(13.dp),
+                                                border = BorderStroke(1.dp, EmprestaOnHero.copy(alpha = .18f))
+                                            ) {
+                                                Icon(Icons.Default.Groups, contentDescription = null, tint = BrandYellow, modifier = Modifier.padding(10.dp).size(22.dp))
+                                            }
+                                            Surface(
+                                                color = EmprestaOnHero.copy(alpha = if (alto) .22f else .12f),
+                                                shape = CircleShape,
+                                                border = BorderStroke(1.dp, EmprestaOnHero.copy(alpha = .16f))
+                                            ) {
+                                                Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                    Box(Modifier.size(7.dp).background(Color(0xFF4ADE80), CircleShape))
+                                                    Text(
+                                                        "$ativosCount ativos",
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = EmprestaOnHero
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                            Text(
+                                                itens.size.toString(),
+                                                color = EmprestaOnHero,
+                                                style = MaterialTheme.typography.displayMedium,
+                                                fontWeight = FontWeight.ExtraBold
+                                            )
+                                            Text(
+                                                if (itens.size == 1) "usuário cadastrado" else "usuários cadastrados",
+                                                color = EmprestaOnHero.copy(alpha = .90f),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                                modifier = Modifier.padding(bottom = 10.dp)
+                                            )
+                                        }
+                                        Text(
+                                            "$ativosCount ativos · $inativosCount inativos · $emprestadosCount equipamento(s) emprestado(s)",
+                                            color = EmprestaOnHero.copy(alpha = if (alto) 1f else .86f),
+                                            style = MaterialTheme.typography.bodyMedium
+                                        )
+                                    }
+                                }
                             }
                             item {
                                 OutlinedTextField(
                                     value = pesquisa,
                                     onValueChange = { pesquisa = it },
                                     modifier = Modifier.fillMaxWidth(),
+                                    shape = EmprestaButtonShape,
                                     label = { Text("Buscar por nome ou perfil") },
                                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                                     singleLine = true,
@@ -352,13 +468,22 @@ private fun CartaoProfessor(
     onDesativar: () -> Unit
 ) {
     GestaoCartaoItem(corStatus, Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    color = corStatus.copy(alpha = 0.14f),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.size(42.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.Person, contentDescription = null, tint = corStatus, modifier = Modifier.size(22.dp))
+                    }
+                }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         item.nome + if (ehVoce) " (você)" else "",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Bold
                     )
                     Text(
                         if (item.perfis.isEmpty()) "Sem perfil cadastrado" else item.perfis.joinToString(", "),
@@ -374,31 +499,56 @@ private fun CartaoProfessor(
                     1 -> "1 equipamento emprestado"
                     else -> "${item.emprestimosAtivos} equipamentos emprestados"
                 },
-                style = MaterialTheme.typography.bodySmall
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(
                     onClick = onEditar,
                     enabled = !ocupado,
-                    colors = ButtonDefaults.textButtonColors(contentColor = corBotaoTexto()),
-                    modifier = Modifier.semantics { contentDescription = "Editar o nome de ${item.nome}" }
-                ) { Text("Editar nome") }
+                    shape = EmprestaButtonShape,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 42.dp).semantics {
+                        contentDescription = "Editar o nome de ${item.nome}"
+                    }
+                ) {
+                    Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Editar nome", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                }
                 if (item.ativo) {
                     if (!ehVoce) {
-                        TextButton(
+                        OutlinedButton(
                             onClick = onDesativar,
                             enabled = !ocupado,
-                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                            modifier = Modifier.semantics { contentDescription = "Desativar a conta de ${item.nome}" }
-                        ) { Text("Desativar") }
+                            shape = EmprestaButtonShape,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                            modifier = Modifier.weight(1f).heightIn(min = 42.dp).semantics {
+                                contentDescription = "Desativar a conta de ${item.nome}"
+                            }
+                        ) {
+                            Icon(Icons.Default.PersonOff, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Desativar", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 } else {
-                    TextButton(
+                    OutlinedButton(
                         onClick = onAtivar,
                         enabled = !ocupado,
-                        colors = ButtonDefaults.textButtonColors(contentColor = corBotaoTexto()),
-                        modifier = Modifier.semantics { contentDescription = "Ativar a conta de ${item.nome}" }
-                    ) { Text("Ativar") }
+                        shape = EmprestaButtonShape,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 42.dp).semantics {
+                            contentDescription = "Ativar a conta de ${item.nome}"
+                        }
+                    ) {
+                        Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Ativar", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
         }
@@ -414,46 +564,77 @@ private fun EditarNomeDialog(
     onCancelar: () -> Unit
 ) {
     var nome by rememberSaveable(item.id) { mutableStateOf(item.nome) }
-    AlertDialog(
-        onDismissRequest = { if (!salvando) onCancelar() },
-        title = { Text("Editar nome") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = nome,
-                    onValueChange = { nome = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Nome completo") },
-                    singleLine = true,
-                    enabled = !salvando,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
-                )
-                if (erro != null) {
-                    Text(
-                        erro,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onSalvar(nome) },
-                enabled = nome.isNotBlank() && !salvando,
-                colors = ButtonDefaults.textButtonColors(contentColor = corBotaoTexto())
+    EmprestaAnimatedDialog(onDismissRequest = { if (!salvando) onCancelar() }, dismissivel = !salvando) { fechar ->
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .background(emprestaHeroBrush())
+                .padding(horizontal = 24.dp, vertical = 20.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                if (salvando) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Spacer(Modifier.width(8.dp))
+                Surface(
+                    color = BrandYellow.copy(alpha = 0.18f),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, BrandYellow.copy(alpha = 0.45f)),
+                    modifier = Modifier.size(46.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.Edit, contentDescription = null, tint = BrandYellow, modifier = Modifier.size(23.dp))
+                    }
                 }
-                Text("Salvar")
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Editar nome", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = EmprestaOnHero)
+                    Text("Atualize o nome exibido no aplicativo.", style = MaterialTheme.typography.bodySmall, color = EmprestaOnHero.copy(alpha = 0.82f))
+                }
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onCancelar, enabled = !salvando, colors = ButtonDefaults.textButtonColors(contentColor = corBotaoTexto())) { Text("Cancelar") }
         }
-    )
+        Box(Modifier.fillMaxWidth().height(3.dp).background(BrandYellow))
+        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            OutlinedTextField(
+                value = nome,
+                onValueChange = { nome = it },
+                modifier = Modifier.fillMaxWidth(),
+                shape = EmprestaButtonShape,
+                label = { Text("Nome completo") },
+                leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
+                singleLine = true,
+                enabled = !salvando,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
+            )
+            if (erro != null) {
+                Text(
+                    erro,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                )
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(
+                    onClick = { fechar() },
+                    enabled = !salvando,
+                    shape = EmprestaButtonShape,
+                    modifier = Modifier.weight(1f).heightIn(min = 50.dp)
+                ) { Text("Cancelar", fontWeight = FontWeight.SemiBold) }
+                Button(
+                    onClick = { onSalvar(nome) },
+                    enabled = nome.isNotBlank() && !salvando,
+                    shape = EmprestaButtonShape,
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandYellow, contentColor = BrandNavy),
+                    modifier = Modifier.weight(1f).heightIn(min = 50.dp)
+                ) {
+                    if (salvando) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = BrandNavy)
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text("Salvar", fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
 }

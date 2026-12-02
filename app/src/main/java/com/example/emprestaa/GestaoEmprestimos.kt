@@ -1,60 +1,61 @@
 package com.example.emprestaa
 
-import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.CheckCircle
-import com.example.emprestaa.ui.theme.GestaoHero
-import com.example.emprestaa.ui.theme.GestaoGradeIndicadores
-import com.example.emprestaa.ui.theme.GestaoCartaoItem
-import com.example.emprestaa.ui.theme.GestaoSelo
-import com.example.emprestaa.ui.theme.TomGestao
-import com.example.emprestaa.ui.theme.EmprestaTextField
-import com.example.emprestaa.ui.theme.EmprestaFilter
-import com.example.emprestaa.ui.theme.emprestaTopBarColors
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.Assignment
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -66,6 +67,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -78,6 +80,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -88,8 +91,23 @@ import com.example.emprestaa.data.GestaoEmprestimosViewModel
 import com.example.emprestaa.data.ResumoEmprestimos
 import com.example.emprestaa.data.filtrarEmprestimos
 import com.example.emprestaa.data.historicoDevolucoes
+import com.example.emprestaa.ui.theme.AvailableGreen
+import com.example.emprestaa.ui.theme.BrandNavy
+import com.example.emprestaa.ui.theme.BrandYellow
+import com.example.emprestaa.ui.theme.EmprestaAnimatedDialog
+import com.example.emprestaa.ui.theme.EmprestaButtonShape
 import com.example.emprestaa.ui.theme.EmprestaCard
-import com.example.emprestaa.ui.theme.EmprestaStatusBadge
+import com.example.emprestaa.ui.theme.EmprestaFilter
+import com.example.emprestaa.ui.theme.EmprestaOnHero
+import com.example.emprestaa.ui.theme.EmprestaSectionHeader
+import com.example.emprestaa.ui.theme.EmprestaTextField
+import com.example.emprestaa.ui.theme.GestaoCartaoItem
+import com.example.emprestaa.ui.theme.GestaoGradeIndicadores
+import com.example.emprestaa.ui.theme.GestaoSelo
+import com.example.emprestaa.ui.theme.LocalAltoContraste
+import com.example.emprestaa.ui.theme.TomGestao
+import com.example.emprestaa.ui.theme.emprestaHeroBrush
+import com.example.emprestaa.ui.theme.emprestaTopBarColors
 import kotlinx.coroutines.delay
 
 /** Atualização automática enquanto a tela está aberta (mesma regra aprovada para o painel: 30 segundos). */
@@ -222,8 +240,11 @@ fun GestaoEmprestimos(
             if (estado.resumo != null && !estado.acessoNegado) {
                 ExtendedFloatingActionButton(
                     onClick = { novoEmprestimo = true },
+                    containerColor = BrandYellow,
+                    contentColor = BrandNavy,
+                    shape = RoundedCornerShape(16.dp),
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                    text = { Text("Novo empréstimo") }
+                    text = { Text("Novo empréstimo", fontWeight = FontWeight.Bold) }
                 )
             }
         },
@@ -290,7 +311,7 @@ fun GestaoEmprestimos(
                             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            item { IndicadoresEmprestimos(resumo) }
+                            item { IndicadoresEmprestimos(resumo, onNovoEmprestimo = { novoEmprestimo = true }) }
                             item {
                                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     EmprestaFilter(
@@ -411,15 +432,77 @@ private fun MensagemEmprestimos(titulo: String, texto: String, botao: String?, o
 }
 
 @Composable
-private fun IndicadoresEmprestimos(resumo: ResumoEmprestimos) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        GestaoHero(
-            titulo = "Empréstimos agora",
-            valor = resumo.ativos.toString(),
-            legenda = if (resumo.ativos == 1) "empréstimo ativo" else "empréstimos ativos",
-            icone = Icons.Default.SwapHoriz,
-            detalhe = "${resumo.professoresComEmprestimo} professor(es) com equipamento · ${resumo.equipamentosEmprestados} equipamento(s) emprestado(s)"
-        )
+private fun IndicadoresEmprestimos(resumo: ResumoEmprestimos, onNovoEmprestimo: () -> Unit) {
+    val alto = LocalAltoContraste.current
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Hero no padrão da tela Início dos professores
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(emprestaHeroBrush())) {
+            if (!alto) Canvas(Modifier.matchParentSize()) {
+                drawCircle(color = Color.White.copy(alpha = .07f), radius = size.minDimension * .8f, center = Offset(size.width, 0f))
+                drawCircle(color = Color.White.copy(alpha = .04f), radius = size.minDimension * .45f, center = Offset(0f, size.height))
+            }
+            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Surface(
+                        color = EmprestaOnHero.copy(alpha = if (alto) .22f else .14f),
+                        shape = RoundedCornerShape(13.dp),
+                        border = BorderStroke(1.dp, EmprestaOnHero.copy(alpha = .18f))
+                    ) {
+                        Icon(Icons.Default.SwapHoriz, contentDescription = null, tint = BrandYellow, modifier = Modifier.padding(10.dp).size(22.dp))
+                    }
+                    Surface(
+                        color = EmprestaOnHero.copy(alpha = if (alto) .22f else .12f),
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, EmprestaOnHero.copy(alpha = .16f))
+                    ) {
+                        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(Modifier.size(7.dp).background(BrandYellow, CircleShape))
+                            Text(
+                                "${resumo.ativos} ativos agora",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = EmprestaOnHero
+                            )
+                        }
+                    }
+                }
+                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        resumo.ativos.toString(),
+                        color = EmprestaOnHero,
+                        style = MaterialTheme.typography.displayMedium,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        if (resumo.ativos == 1) "empréstimo ativo" else "empréstimos ativos",
+                        color = EmprestaOnHero.copy(alpha = .90f),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(bottom = 10.dp)
+                    )
+                }
+                Text(
+                    "${resumo.professoresComEmprestimo} professor(es) com equipamento · ${resumo.equipamentosEmprestados} equipamento(s) emprestado(s)",
+                    color = EmprestaOnHero.copy(alpha = if (alto) 1f else .86f),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Button(
+                    onClick = onNovoEmprestimo,
+                    shape = RoundedCornerShape(15.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandYellow, contentColor = BrandNavy)
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Registrar novo empréstimo", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                }
+            }
+        }
+        EmprestaSectionHeader("Resumo geral")
         GestaoGradeIndicadores(
             listOf(
                 Triple("Total de empréstimos", resumo.total, Icons.Default.History to TomGestao.AZUL),
@@ -444,28 +527,77 @@ private fun CartaoEmprestimo(item: EmprestimoGestao, cor: Color, historico: Bool
     val professor = item.professor ?: "Professor não identificado"
     val equipamento = item.equipamento ?: "Equipamento não identificado"
     val devolucao = item.devolucaoTexto ?: if (item.ativo) "Ainda não devolvido" else NAO_INFORMADO
-    GestaoCartaoItem(cor,
+    GestaoCartaoItem(
+        cor,
         Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
             .clickable(onClickLabel = "Ver detalhes do empréstimo", role = Role.Button, onClick = onAbrir)
     ) {
-        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    color = cor.copy(alpha = 0.14f),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.size(42.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.Person, contentDescription = null, tint = cor, modifier = Modifier.size(22.dp))
+                    }
+                }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(professor, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text(equipamento, style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        "Etiqueta ${item.etiqueta ?: NAO_INFORMADO} · ${item.tipo ?: "Tipo não informado"}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Text(professor, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Empréstimo #${item.id}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 GestaoSelo(item.situacao, cor)
             }
-            Text("Retirada: ${item.retiradaTexto ?: NAO_INFORMADO}", style = MaterialTheme.typography.bodySmall)
-            // No histórico de devoluções a data de devolução é o dado principal; na lista geral aparece só quando existe ou está ativo.
-            if (historico || item.devolucaoTexto != null || item.ativo) {
-                Text("Devolução: $devolucao", style = MaterialTheme.typography.bodySmall)
+
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(iconeDoEquipamento(item.tipo), contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(19.dp))
+                        }
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(equipamento, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "Etiqueta ${item.etiqueta ?: NAO_INFORMADO} · ${item.tipo ?: "Tipo não informado"}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Retirada: ${item.retiradaTexto ?: NAO_INFORMADO}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (historico || item.devolucaoTexto != null || item.ativo) {
+                        Text("Devolução: $devolucao", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
             }
         }
     }
@@ -487,37 +619,157 @@ private fun DetalheEmprestimoDialog(
     onDevolver: () -> Unit,
     onFechar: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onFechar,
-        title = { Text("Empréstimo nº ${item.id}") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Situação", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    GestaoSelo(item.situacao, cor)
+    val paleta = rememberPaleta()
+    EmprestaAnimatedDialog(onDismissRequest = onFechar) { fechar ->
+        // Cabeçalho com identidade visual Empresta Aê (sem verticalScroll aninhado)
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .background(emprestaHeroBrush())
+                .padding(horizontal = 24.dp, vertical = 22.dp)
+        ) {
+            Column(
+                Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    color = BrandYellow.copy(alpha = 0.18f),
+                    shape = CircleShape,
+                    border = BorderStroke(1.5.dp, BrandYellow.copy(alpha = 0.5f)),
+                    modifier = Modifier.size(58.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.Assignment,
+                            contentDescription = null,
+                            tint = BrandYellow,
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
                 }
-                LinhaDetalhe("Professor responsável", item.professor ?: NAO_INFORMADO)
-                LinhaDetalhe("Equipamento", item.equipamento ?: NAO_INFORMADO)
-                LinhaDetalhe("Número da etiqueta", item.etiqueta ?: NAO_INFORMADO)
-                LinhaDetalhe("Tipo do equipamento", item.tipo ?: NAO_INFORMADO)
-                LinhaDetalhe("Data da retirada", item.retiradaTexto ?: NAO_INFORMADO)
-                LinhaDetalhe(
-                    "Data da devolução",
-                    item.devolucaoTexto ?: if (item.ativo) "Ainda não devolvido" else NAO_INFORMADO
+                Text(
+                    "Empréstimo nº ${item.id}",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = EmprestaOnHero,
+                    textAlign = TextAlign.Center
                 )
-            }
-        },
-        confirmButton = {
-            if (item.ativo) {
-                Button(onClick = onDevolver, enabled = !salvando) { Text("Devolver pelo professor") }
-            } else {
-                TextButton(onClick = onFechar, colors = ButtonDefaults.textButtonColors(contentColor = corBotaoTexto())) { Text("Fechar") }
-            }
-        },
-        dismissButton = {
-            if (item.ativo) {
-                TextButton(onClick = onFechar, colors = ButtonDefaults.textButtonColors(contentColor = corBotaoTexto())) { Text("Fechar") }
+                Surface(
+                    color = if (item.ativo) BrandYellow else AvailableGreen,
+                    shape = CircleShape
+                ) {
+                    Text(
+                        item.situacao,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = if (item.ativo) BrandNavy else Color.White,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
+                    )
+                }
             }
         }
-    )
+        Box(Modifier.fillMaxWidth().height(3.dp).background(if (item.ativo) BrandYellow else paleta.verde))
+
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            // Professor responsável
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(11.dp), modifier = Modifier.size(40.dp)) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.Person, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(21.dp))
+                        }
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Professor responsável", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(item.professor ?: NAO_INFORMADO, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+
+            // Equipamento
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.width(4.dp).fillMaxHeight().background(cor))
+                    Row(
+                        Modifier.weight(1f).padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(11.dp), modifier = Modifier.size(40.dp)) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(iconeDoEquipamento(item.tipo), contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(21.dp))
+                            }
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(item.equipamento ?: NAO_INFORMADO, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            Text(
+                                "Etiqueta ${item.etiqueta ?: NAO_INFORMADO} · ${item.tipo ?: NAO_INFORMADO}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Datas
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+            ) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    LinhaDetalhe("Data da retirada", item.retiradaTexto ?: NAO_INFORMADO)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
+                    LinhaDetalhe(
+                        "Data da devolução",
+                        item.devolucaoTexto ?: if (item.ativo) "Ainda não devolvido" else NAO_INFORMADO
+                    )
+                }
+            }
+
+            if (item.ativo) {
+                Button(
+                    onClick = onDevolver,
+                    enabled = !salvando,
+                    shape = EmprestaButtonShape,
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandYellow, contentColor = BrandNavy),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)
+                ) {
+                    Text("Devolver pelo professor", fontWeight = FontWeight.Bold)
+                }
+                OutlinedButton(
+                    onClick = { fechar() },
+                    shape = EmprestaButtonShape,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) {
+                    Text("Fechar", fontWeight = FontWeight.SemiBold)
+                }
+            } else {
+                Button(
+                    onClick = { fechar() },
+                    shape = EmprestaButtonShape,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)
+                ) {
+                    Text("Fechar", fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
 }
