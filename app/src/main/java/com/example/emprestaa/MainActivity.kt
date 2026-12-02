@@ -180,7 +180,7 @@ private fun rememberPaletaProfessor(): PaletaProfessor {
     }
 }
 
-private fun iconeDoEquipamento(tipo: String?): ImageVector {
+internal fun iconeDoEquipamento(tipo: String?): ImageVector {
     val t = tipo.orEmpty()
     return when {
         t.contains("tablet", ignoreCase = true) -> Icons.Default.TabletAndroid
@@ -1078,28 +1078,66 @@ private fun DialogoProblema(
     val alto = LocalAltoContraste.current
     val encontrado = equipamentos.firstOrNull { it.codigo.equals(codigo.trim(), true) }
     EmprestaAnimatedDialog(onDismissRequest = onFechado) { fechar ->
-        EmprestaDialogHeader(
-            icone = Icons.Default.ReportProblem,
-            titulo = "Registrar problema",
-            subtitulo = "Conte o que aconteceu para a escola resolver mais rápido.",
-            cor = paleta.laranja
-        )
+        // Cabeçalho com identidade visual Empresta Aê e destaque em dourado/âmbar
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .background(emprestaHeroBrush())
+                .padding(horizontal = 24.dp, vertical = 22.dp)
+        ) {
+            Column(
+                Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    color = BrandYellow.copy(alpha = 0.2f),
+                    shape = CircleShape,
+                    border = BorderStroke(1.5.dp, BrandYellow.copy(alpha = 0.55f)),
+                    modifier = Modifier.size(60.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Default.ReportProblem,
+                            contentDescription = null,
+                            tint = BrandYellow,
+                            modifier = Modifier.size(30.dp)
+                        )
+                    }
+                }
+                Text(
+                    "Registrar problema",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = EmprestaOnHero,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    "Conte o que aconteceu para a escola resolver mais rápido.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = EmprestaOnHero.copy(alpha = 0.84f),
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(3.dp).background(BrandYellow))
+
         Column(Modifier.padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             EmprestaEntrada(0) {
                 if (codigoFixo) {
                     // Código fixo em cartão não editável quando o problema é aberto para um equipamento específico.
                     Surface(
-                        color = if (alto) MaterialTheme.colorScheme.surfaceVariant else paleta.verde.copy(alpha = .09f),
+                        color = if (alto) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.48f),
                         shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, paleta.verde.copy(alpha = if (alto) 1f else .30f))
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = if (alto) 1f else 0.28f))
                     ) {
                         Row(
                             Modifier.fillMaxWidth().padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Surface(color = paleta.verde.copy(alpha = .16f), shape = RoundedCornerShape(12.dp)) {
-                                Icon(iconeDoEquipamento(encontrado?.tipo), null, tint = paleta.verde, modifier = Modifier.padding(9.dp).size(22.dp))
+                            Surface(color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(12.dp)) {
+                                Icon(iconeDoEquipamento(encontrado?.tipo), null, tint = BrandYellow, modifier = Modifier.padding(9.dp).size(22.dp))
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
@@ -1133,7 +1171,7 @@ private fun DialogoProblema(
                             codigo,
                             onCodigo,
                             Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(15.dp),
+                            shape = EmprestaButtonShape,
                             label = { Text("Código do equipamento") },
                             leadingIcon = { Icon(Icons.Default.QrCode2, null) },
                             singleLine = true
@@ -1169,8 +1207,20 @@ private fun DialogoProblema(
             }
             EmprestaEntrada(2) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onClick = fechar, shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Cancelar") }
-                    Button(onClick = { onRegistrar(fechar) }, shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Registrar", fontWeight = FontWeight.Bold) }
+                    OutlinedButton(onClick = fechar, shape = EmprestaButtonShape, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
+                        Text("Cancelar", fontWeight = FontWeight.SemiBold)
+                    }
+                    Button(
+                        onClick = { onRegistrar(fechar) },
+                        shape = EmprestaButtonShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = BrandYellow,
+                            contentColor = BrandNavy
+                        ),
+                        modifier = Modifier.weight(1f).heightIn(min = 52.dp)
+                    ) {
+                        Text("Registrar", fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
@@ -1401,19 +1451,80 @@ private fun DialogoDetalheEmprestimo(em: Emprestimo, equipamentos: List<Equipame
     val paleta = rememberPaletaProfessor()
     val devolucao = em.devolucao
     val concluido = devolucao != null
-    val cor = if (concluido) paleta.verde else paleta.azul
+    val temManutencao = !concluido && em.codigos.any { c -> equipamentos.firstOrNull { it.codigo == c }?.status == "Manutenção" }
+    val corFaixaTopo = when {
+        concluido -> paleta.verde
+        temManutencao -> paleta.laranja
+        else -> BrandYellow
+    }
     EmprestaAnimatedDialog(onDismissRequest = onFechado) { fechar ->
-        EmprestaDialogHeader(
-            icone = Icons.AutoMirrored.Filled.Assignment,
-            titulo = "Empréstimo #${em.id}",
-            subtitulo = if (concluido) "Concluído" else "Em aberto",
-            cor = cor
-        )
+        // Cabeçalho com identidade visual Empresta Aê
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .background(emprestaHeroBrush())
+                .padding(horizontal = 24.dp, vertical = 22.dp)
+        ) {
+            Column(
+                Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    color = BrandYellow.copy(alpha = 0.18f),
+                    shape = CircleShape,
+                    border = BorderStroke(1.5.dp, BrandYellow.copy(alpha = 0.5f)),
+                    modifier = Modifier.size(60.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.Assignment,
+                            contentDescription = null,
+                            tint = BrandYellow,
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
+                }
+                Text(
+                    "Empréstimo #${em.id}",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = EmprestaOnHero,
+                    textAlign = TextAlign.Center
+                )
+                Surface(
+                    color = when {
+                        concluido -> AvailableGreen
+                        temManutencao -> PendingOrange
+                        else -> BrandYellow
+                    },
+                    shape = CircleShape
+                ) {
+                    Text(
+                        when {
+                            concluido -> "Concluído"
+                            temManutencao -> "Manutenção"
+                            else -> "Em aberto"
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = if (!concluido && !temManutencao) BrandNavy else Color.White,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
+                    )
+                }
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(3.dp).background(corFaixaTopo))
+
         Column(Modifier.padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             EmprestaEntrada(0) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Linha do tempo", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(16.dp)) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+                    ) {
                         Column(Modifier.fillMaxWidth().padding(16.dp)) {
                             PassoTempo(paleta.azul, "Retirada", formatarDataHora(em.inicio), ultimo = false)
                             PassoTempo(
@@ -1431,24 +1542,52 @@ private fun DialogoDetalheEmprestimo(em: Emprestimo, equipamentos: List<Equipame
                     Text(if (em.codigos.size == 1) "Equipamento" else "Equipamentos (${em.codigos.size})", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     em.codigos.forEach { codigo ->
                         val item = equipamentos.firstOrNull { it.codigo == codigo }
-                        Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-                            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(12.dp)) {
-                                    Icon(iconeDoEquipamento(item?.tipo), null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.padding(9.dp).size(22.dp))
+                        val devolvidoItem = codigo in em.devolvidos
+                        val manutencaoItem = em.devolucao == null && item?.status == "Manutenção"
+                        val corItem = when {
+                            devolvidoItem -> paleta.verde
+                            manutencaoItem -> paleta.laranja
+                            else -> paleta.azul
+                        }
+                        Surface(
+                            color = MaterialTheme.colorScheme.surface,
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        ) {
+                            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.width(4.dp).fillMaxHeight().background(corItem))
+                                Row(
+                                    Modifier.weight(1f).padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(12.dp)) {
+                                        Icon(iconeDoEquipamento(item?.tipo), null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.padding(9.dp).size(22.dp))
+                                    }
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(item?.nome ?: "Equipamento", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                                        Text("Código $codigo" + (item?.tipo?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    if (devolvidoItem) StatusPill("Devolvido")
+                                    else if (manutencaoItem) StatusPill("Manutenção")
+                                    else Button(
+                                        onClick = { onDevolver(codigo) },
+                                        enabled = !concluido,
+                                        shape = EmprestaButtonShape,
+                                        colors = ButtonDefaults.buttonColors(containerColor = BrandYellow, contentColor = BrandNavy),
+                                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                                    ) { Text("Devolver", fontWeight = FontWeight.Bold) }
                                 }
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(item?.nome ?: "Equipamento", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-                                    Text("Código $codigo" + (item?.tipo?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                if (codigo in em.devolvidos) StatusPill("Devolvido")
-                                else if (em.devolucao == null && item?.status == "Manutenção") StatusPill("Manutenção")
-                                else FilledTonalButton(onClick = { onDevolver(codigo) }, enabled = !concluido, shape = EmprestaButtonShape, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) { Text("Devolver", fontWeight = FontWeight.SemiBold) }
                             }
                         }
                     }
                 }
             }
-            EmprestaEntrada(2) { Button(onClick = fechar, shape = EmprestaButtonShape, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Fechar", fontWeight = FontWeight.SemiBold) } }
+            EmprestaEntrada(2) {
+                Button(onClick = fechar, shape = EmprestaButtonShape, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text("Fechar", fontWeight = FontWeight.SemiBold)
+                }
+            }
         }
     }
 }
