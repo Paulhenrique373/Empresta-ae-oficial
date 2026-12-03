@@ -44,6 +44,9 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Visibility
@@ -657,6 +660,7 @@ private fun EmprestaApp(modoVisual: String, nomeProfessor: String, onModoVisual:
     var abaAnterior by rememberSaveable { mutableStateOf("Início") }
     var menuAberto by remember { mutableStateOf(false) }
     var mostrarAjuda by remember { mutableStateOf(false) }
+    var lampadaAberta by rememberSaveable { mutableStateOf(false) }
     var mostrarSuporte by remember { mutableStateOf(false) }
     var pesquisa by remember { mutableStateOf("") }
     var filtroEquipamento by remember { mutableStateOf("Todos") }
@@ -823,6 +827,9 @@ private fun EmprestaApp(modoVisual: String, nomeProfessor: String, onModoVisual:
                             }
                         }
                     } else {
+                        IconButton(onClick = { lampadaAberta = true }) {
+                            Icon(Icons.Default.Lightbulb, contentDescription = "Como funciona esta tela")
+                        }
                         IconButton(onClick = { abaAnterior = aba; aba = "Configurações"; pesquisa = "" }, modifier = Modifier.alvoTutorial(TutorialProfessorAlvos.TOPO_CONFIG)) {
                             Icon(Icons.Default.Settings, contentDescription = "Configurações")
                         }
@@ -873,6 +880,8 @@ private fun EmprestaApp(modoVisual: String, nomeProfessor: String, onModoVisual:
             }
         }
     }
+
+    if (lampadaAberta && aba != "Configurações") DialogoAjudaTela(aba = aba, onFechar = { lampadaAberta = false })
 
     if (mostrarProblema) DialogoProblema(
         codigo = problemaCodigo,
@@ -1751,6 +1760,8 @@ private fun Mais(
     onSair: () -> Unit
 ) {
     val alturaMinima = if (acessibilidade.toqueAmpliado) 64.dp else 52.dp
+    var documentoLegalAberto by remember { mutableStateOf<DocumentoLegal?>(null) }
+    documentoLegalAberto?.let { doc -> DialogoDocumentoLegal(documento = doc, onFechar = { documentoLegalAberto = null }) }
     // ETAPA 6C: confirmação antes de sair da conta.
     var confirmarSaida by rememberSaveable { mutableStateOf(false) }
     if (confirmarSaida) {
@@ -2004,6 +2015,30 @@ private fun Mais(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                         )
                     }
+                }
+            }
+        }
+
+        // D2) Termos de Uso e Política de Privacidade
+        item {
+            SecaoConfig("Termos e privacidade", "Leia as regras de uso e como seus dados são tratados.", icone = Icons.Default.PrivacyTip) {
+                OutlinedButton(
+                    onClick = { documentoLegalAberto = DocumentosLegais.termosDeUso },
+                    shape = EmprestaButtonShape,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = alturaMinima)
+                ) {
+                    Icon(Icons.Default.Description, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Termos de Uso", fontWeight = FontWeight.SemiBold)
+                }
+                OutlinedButton(
+                    onClick = { documentoLegalAberto = DocumentosLegais.politicaDePrivacidade },
+                    shape = EmprestaButtonShape,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = alturaMinima)
+                ) {
+                    Icon(Icons.Default.PrivacyTip, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Política de Privacidade", fontWeight = FontWeight.SemiBold)
                 }
             }
         }

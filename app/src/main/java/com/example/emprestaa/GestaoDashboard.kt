@@ -1,6 +1,14 @@
 package com.example.emprestaa
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -1053,25 +1061,68 @@ internal fun BarraGestao(selecionada: String, onIr: (String) -> Unit) {
     }
 }
 
+/** As cinco abas da barra inferior da Gestão, na ordem em que aparecem. */
+private val abasGestao = listOf("painel", "equipamentos", "emprestimos", "ocorrencias", "relatorios")
+
+/**
+ * Deslizar o dedo para o lado troca de aba (esquerda = próxima, direita = anterior), como no painel do professor.
+ * Listas e carrosséis que já rolam na horizontal continuam funcionando, porque eles consomem o gesto antes.
+ */
+private fun Modifier.deslizarEntreAbas(indice: Int, total: Int, onTrocar: (Int) -> Unit): Modifier =
+    pointerInput(indice, total) {
+        var acumulado = 0f
+        detectHorizontalDragGestures(
+            onDragStart = { acumulado = 0f },
+            onDragEnd = {
+                val limite = size.width * 0.22f
+                if (acumulado <= -limite && indice < total - 1) onTrocar(indice + 1)
+                else if (acumulado >= limite && indice > 0) onTrocar(indice - 1)
+                acumulado = 0f
+            },
+            onDragCancel = { acumulado = 0f },
+            onHorizontalDrag = { _, quantidade -> acumulado += quantidade }
+        )
+    }
+
 /** Raiz da área da Gestão: alterna entre o painel e as telas de gerenciamento. */
 @Composable
 fun GestaoApp(nome: String, usuarioId: String, onSair: () -> Unit, modoVisual: String = "Claro", onModoVisual: (String) -> Unit = {}) {
     var tela by rememberSaveable { mutableStateOf("painel") }
     // O botão Voltar do celular leva de volta ao painel.
     BackHandler(enabled = tela != "painel") { tela = "painel" }
-    if (tela == "equipamentos") {
-        GestaoEquipamentos(usuarioId = usuarioId, onIr = { tela = it })
-    } else if (tela == "emprestimos") {
-        GestaoEmprestimos(usuarioId = usuarioId, onIr = { tela = it })
-    } else if (tela == "ocorrencias") {
-        GestaoOcorrencias(usuarioId = usuarioId, onIr = { tela = it })
-    } else if (tela == "relatorios") {
-        GestaoRelatorios(usuarioId = usuarioId, onIr = { tela = it })
-    } else if (tela == "professores") {
-        GestaoProfessores(usuarioId = usuarioId, onIr = { tela = it })
-    } else if (tela == "auditoria") {
-        GestaoAuditoria(usuarioId = usuarioId, onIr = { tela = it })
-    } else {
-        GestaoDashboard(nome = nome, usuarioId = usuarioId, onSair = onSair, onIr = { tela = it }, modoVisual = modoVisual, onModoVisual = onModoVisual)
+    val indiceAba = abasGestao.indexOf(tela)
+    Box(
+        Modifier
+            .fillMaxSize()
+            .then(
+                if (indiceAba >= 0) Modifier.deslizarEntreAbas(indiceAba, abasGestao.size) { tela = abasGestao[it] }
+                else Modifier
+            )
+    ) {
+        AnimatedContent(
+            targetState = tela,
+            transitionSpec = {
+                val de = abasGestao.indexOf(initialState)
+                val para = abasGestao.indexOf(targetState)
+                val direcao = if (de < 0 || para < 0) 0 else if (para > de) 1 else -1
+                if (direcao == 0) {
+                    fadeIn(tween(180)) togetherWith fadeOut(tween(120))
+                } else {
+                    (slideInHorizontally(tween(260)) { it * direcao / 3 } + fadeIn(tween(220))) togetherWith
+                            (slideOutHorizontally(tween(220)) { -it * direcao / 3 } + fadeOut(tween(160)))
+                }
+            },
+            label = "gestao_telas"
+        ) { alvo ->
+            when (alvo) {
+                "equipamentos" -> GestaoEquipamentos(usuarioId = usuarioId, onIr = { tela = it })
+                "emprestimos" -> GestaoEmprestimos(usuarioId = usuarioId, onIr = { tela = it })
+                "ocorrencias" -> GestaoOcorrencias(usuarioId = usuarioId, onIr = { tela = it })
+                "relatorios" -> GestaoRelatorios(usuarioId = usuarioId, onIr = { tela = it })
+                "professores" -> GestaoProfessores(usuarioId = usuarioId, onIr = { tela = it })
+                "auditoria" -> GestaoAuditoria(usuarioId = usuarioId, onIr = { tela = it })
+                else -> GestaoDashboard(nome = nome, usuarioId = usuarioId, onSair = onSair, onIr = { tela = it }, modoVisual = modoVisual, onModoVisual = onModoVisual)
+            }
+        }
     }
 }
