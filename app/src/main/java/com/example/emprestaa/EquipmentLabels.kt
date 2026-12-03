@@ -87,7 +87,7 @@ internal object EquipmentLabelGenerator {
         val details = listOfNotNull(equipment.codigo.takeIf { it.isNotBlank() }, equipment.tipo.takeIf { it.isNotBlank() })
             .joinToString("  •  ")
         canvas.drawText(details.take(64), width / 2f, if (qr) 590f else 430f, detailPaint)
-        canvas.drawText("Empresta Aê", width / 2f, if (qr) 650f else 490f, detailPaint)
+        canvas.drawText("Emprestaê Jovem", width / 2f, if (qr) 650f else 490f, detailPaint)
         codeBitmap.recycle()
         return EquipmentLabel(label, value, format)
     }
@@ -96,7 +96,7 @@ internal object EquipmentLabelGenerator {
 internal fun shareEquipmentLabel(context: Context, equipment: Equipamento, label: EquipmentLabel) {
     val directory = File(context.cacheDir, "labels").apply { mkdirs() }
     val safeName = equipment.codigo.replace(Regex("[^A-Za-z0-9_-]"), "_")
-    val file = File(directory, "empresta-ae-$safeName-${label.format.name.lowercase(Locale.ROOT)}.png")
+    val file = File(directory, "emprestae-jovem-$safeName-${label.format.name.lowercase(Locale.ROOT)}.png")
     FileOutputStream(file).use { output ->
         check(label.bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) { "Não foi possível gravar a etiqueta." }
     }
@@ -104,7 +104,7 @@ internal fun shareEquipmentLabel(context: Context, equipment: Equipamento, label
     val shareIntent = Intent(Intent.ACTION_SEND).apply {
         type = "image/png"
         putExtra(Intent.EXTRA_STREAM, uri)
-        putExtra(Intent.EXTRA_SUBJECT, "Etiqueta ${equipment.codigo} · Empresta Aê")
+        putExtra(Intent.EXTRA_SUBJECT, "Etiqueta ${equipment.codigo} · Emprestaê Jovem")
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         clipData = android.content.ClipData.newUri(context.contentResolver, "Etiqueta ${equipment.codigo}", uri)
     }

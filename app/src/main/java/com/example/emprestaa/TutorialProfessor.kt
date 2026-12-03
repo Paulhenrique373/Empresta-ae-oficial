@@ -213,7 +213,7 @@ internal fun etapasTutorialProfessor(
     EtapaTutorialProfessor(
         "Início",
         PassoTutorial(
-            "Bem-vindo ao Empresta Aê",
+            "Bem-vindo ao Emprestaê Jovem",
             "Aqui você pede, devolve e acompanha os notebooks e tablets da escola. Veja em poucos passos como usar.",
             Icons.Default.Devices,
             dica = "Você pode tocar em Pular tutorial quando quiser."

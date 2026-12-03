@@ -180,7 +180,7 @@ private class PaginadorPdf(private val documentoPdf: PdfDocument, private val ti
     private fun finalizarPagina() {
         val atual = pagina ?: return
         canvas?.drawText(
-            "Empresta Aê · $titulo · Página $numero",
+            "Emprestaê Jovem · $titulo · Página $numero",
             MARGEM,
             PAGINA_ALTURA - 16f,
             pRodape

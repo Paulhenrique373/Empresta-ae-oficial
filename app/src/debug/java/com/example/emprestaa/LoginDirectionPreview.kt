@@ -118,7 +118,7 @@ private fun LoginDirectionScreen(direction: LoginDirection, hasError: Boolean) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Box(Modifier.width(5.dp).height(32.dp).clip(RoundedCornerShape(3.dp)).background(c.accent))
                         Column {
-                            Text("Empresta Aê", fontFamily = c.font, fontSize = 24.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold, color = c.ink)
+                            Text("Emprestaê Jovem", fontFamily = c.font, fontSize = 24.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold, color = c.ink)
                             Text("CONTROLE DE EQUIPAMENTOS ESCOLARES", fontFamily = c.font, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, color = c.muted, letterSpacing = 1.1.sp)
                         }
                     }
@@ -146,7 +146,7 @@ private fun LoginDirectionScreen(direction: LoginDirection, hasError: Boolean) {
                     Text("Ainda não tem acesso? Solicite suas credenciais à administração da escola.", fontFamily = c.font, fontSize = 12.sp, lineHeight = 18.sp, color = c.muted)
                     Spacer(Modifier.height(18.dp))
                     Box(Modifier.fillMaxWidth().height(1.dp).background(c.edge.copy(alpha = .38f)))
-                    Text("EMPRESTA AÊ  ·  ESCOLA E TECNOLOGIA", fontFamily = c.font, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, color = c.muted, modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 24.dp), textAlign = TextAlign.Center, letterSpacing = .5.sp)
+                    Text("EMPRESTAÊ JOVEM  ·  ESCOLA E TECNOLOGIA", fontFamily = c.font, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, color = c.muted, modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 24.dp), textAlign = TextAlign.Center, letterSpacing = .5.sp)
                 }
             }
         }

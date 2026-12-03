@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- App -->
-    <string name="app_name">Empresta Aê</string>
+    <string name="app_name">Emprestaê Jovem</string>
     <string name="app_descricao">Controle de empréstimo de notebooks e tablets</string>
     <string name="instituicao_nome">E.E. Fernando Pessoa</string>
     <string name="instituicao_curso">Curso Técnico em Desenvolvimento de Sistemas - 2026</string>
@@ -32,5 +32,5 @@
     <string name="config_pendente_mensagem">O aplicativo ainda não foi conectado ao Supabase. Informe SUPABASE_URL e SUPABASE_ANON_KEY no arquivo local.properties e gere o app novamente.</string>
 
     <!-- Acessibilidade -->
-    <string name="cd_icone_app">Ícone do Empresta Aê</string>
+    <string name="cd_icone_app">Ícone do Emprestaê Jovem</string>
 </resources>

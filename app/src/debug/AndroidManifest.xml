@@ -3,10 +3,10 @@
         <activity
             android:name=".HomePreviewActivity"
             android:exported="true"
-            android:label="Emprestaê · Prévia da tela Início" />
+            android:label="Emprestaê Jovem · Prévia da tela Início" />
         <activity
             android:name=".LoginPreviewActivity"
             android:exported="true"
-            android:label="Empresta Aê · Direções de login" />
+            android:label="Emprestaê Jovem · Direções de login" />
     </application>
 </manifest>

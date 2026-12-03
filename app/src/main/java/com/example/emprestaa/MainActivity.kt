@@ -424,12 +424,12 @@ private fun TelaLogin(authViewModel: AuthViewModel, onContinuarDemonstracao: (co
                         border = BorderStroke(1.dp, EmprestaOnHero.copy(alpha = .24f))
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.Devices, contentDescription = "Símbolo Empresta Aê", tint = EmprestaOnHero, modifier = Modifier.size(40.dp))
+                            Icon(Icons.Default.Devices, contentDescription = "Símbolo Emprestaê Jovem", tint = EmprestaOnHero, modifier = Modifier.size(40.dp))
                         }
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            "Empresta Aê",
+                            "Emprestaê Jovem",
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.ExtraBold,
                             color = EmprestaOnHero,
@@ -579,7 +579,7 @@ private fun TelaLogin(authViewModel: AuthViewModel, onContinuarDemonstracao: (co
                 }
                 LinksDocumentosLegais(onAbrir = { documentoLegalAberto = it })
                 Text(
-                    "Empresta Aê · Controle de equipamentos escolares · Versão ${BuildConfig.VERSION_NAME}",
+                    "Emprestaê Jovem · Controle de equipamentos escolares · Versão ${BuildConfig.VERSION_NAME}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -811,7 +811,7 @@ private fun EmprestaApp(modoVisual: String, nomeProfessor: String, onModoVisual:
         EmprestaSystemBars(iconesClarosNaStatusBar = true)
         CompositionLocalProvider(LocalTutorialAlvos provides alvosTutorial, LocalTutorialAlvoAtual provides tutorialAlvoAtual) {
             Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }, topBar = {
-                TopAppBar(title = { EmprestaTopBarTitle("Empresta Aê", if (nomeProfessor.isBlank()) "Professor" else nomeProfessor) }, navigationIcon = {
+                TopAppBar(title = { EmprestaTopBarTitle("Emprestaê Jovem", if (nomeProfessor.isBlank()) "Professor" else nomeProfessor) }, navigationIcon = {
                     if (aba == "Configurações") IconButton(onClick = { aba = abaAnterior }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
                     }
@@ -1123,7 +1123,7 @@ private fun DialogoProblema(
     val alto = LocalAltoContraste.current
     val encontrado = equipamentos.firstOrNull { it.codigo.equals(codigo.trim(), true) }
     EmprestaAnimatedDialog(onDismissRequest = onFechado) { fechar ->
-        // Cabeçalho com identidade visual Empresta Aê e destaque em dourado/âmbar
+        // Cabeçalho com identidade visual Emprestaê Jovem e destaque em dourado/âmbar
         Box(
             Modifier
                 .fillMaxWidth()
@@ -1515,7 +1515,7 @@ private fun DialogoDetalheEmprestimo(em: Emprestimo, equipamentos: List<Equipame
         else -> BrandYellow
     }
     EmprestaAnimatedDialog(onDismissRequest = onFechado) { fechar ->
-        // Cabeçalho com identidade visual Empresta Aê
+        // Cabeçalho com identidade visual Emprestaê Jovem
         Box(
             Modifier
                 .fillMaxWidth()
@@ -1996,7 +1996,7 @@ private fun Mais(
                         }
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("Empresta Aê", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("Emprestaê Jovem", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text(
                             "Controle de equipamentos escolares",
                             style = MaterialTheme.typography.bodySmall,
@@ -2136,7 +2136,7 @@ private fun CartaoTemaVisual(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Mini prévia visual do tema com identidade Empresta Aê
+            // Mini prévia visual do tema com identidade Emprestaê Jovem
             Surface(
                 color = if (escuroPreview) DarkBackground else Color(0xFFF5F7FB),
                 shape = RoundedCornerShape(10.dp),
@@ -2357,7 +2357,7 @@ internal fun EquipmentLabelDialog(
         runCatching { EquipmentLabelGenerator.generate(equipment, format) }
     }
     EmprestaAnimatedDialog(onDismissRequest = onDismiss) { _ ->
-        // Cabeçalho com identidade visual Empresta Aê
+        // Cabeçalho com identidade visual Emprestaê Jovem
         Box(
             Modifier
                 .fillMaxWidth()

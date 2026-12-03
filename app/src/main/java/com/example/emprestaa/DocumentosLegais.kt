@@ -28,12 +28,12 @@ internal object DocumentosLegais {
         titulo = "Termos de Uso",
         versao = VersoesLegais.TERMOS_DE_USO,
         atualizadoEm = "02/12/2026",
-        resumo = "Regras para usar o Empresta Aê no empréstimo de equipamentos da escola.",
+        resumo = "Regras para usar o Emprestaê Jovem no empréstimo de equipamentos da escola.",
         secoes = listOf(
             SecaoLegal(
-                "1. Sobre o Empresta Aê",
+                "1. Sobre o Emprestaê Jovem",
                 paragrafos = listOf(
-                    "O Empresta Aê é o aplicativo da escola para pedir, devolver e informar problemas em equipamentos escolares, como notebooks e tablets, usando a leitura de QR Code ou código de barras.",
+                    "O Emprestaê Jovem é o aplicativo da escola para pedir, devolver e informar problemas em equipamentos escolares, como notebooks e tablets, usando a leitura de QR Code ou código de barras.",
                     "Ao usar o aplicativo, você declara que leu e entendeu as regras abaixo."
                 )
             ),
@@ -61,7 +61,7 @@ internal object DocumentosLegais {
             ),
             SecaoLegal(
                 "5. Uso adequado",
-                paragrafos = listOf("Ao usar o Empresta Aê, você se compromete a não:"),
+                paragrafos = listOf("Ao usar o Emprestaê Jovem, você se compromete a não:"),
                 itens = listOf(
                     "acessar ou tentar acessar a conta de outra pessoa;",
                     "informar dados falsos ou registrar empréstimos, devoluções ou problemas que não aconteceram;",
@@ -109,7 +109,7 @@ internal object DocumentosLegais {
             SecaoLegal(
                 "1. Quem trata os seus dados",
                 paragrafos = listOf(
-                    "Os dados do Empresta Aê são tratados pela escola, responsável pelo aplicativo, de acordo com a Lei Geral de Proteção de Dados Pessoais (LGPD, Lei nº 13.709/2018)."
+                    "Os dados do Emprestaê Jovem são tratados pela escola, responsável pelo aplicativo, de acordo com a Lei Geral de Proteção de Dados Pessoais (LGPD, Lei nº 13.709/2018)."
                 )
             ),
             SecaoLegal(
@@ -171,7 +171,7 @@ internal object DocumentosLegais {
             SecaoLegal(
                 "9. Público do aplicativo",
                 paragrafos = listOf(
-                    "O Empresta Aê é destinado a profissionais da escola. Não é um aplicativo para uso de crianças."
+                    "O Emprestaê Jovem é destinado a profissionais da escola. Não é um aplicativo para uso de crianças."
                 )
             ),
             SecaoLegal(
